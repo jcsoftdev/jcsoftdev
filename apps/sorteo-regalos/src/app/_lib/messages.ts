@@ -32,6 +32,8 @@ const MESSAGES: Readonly<Record<ApiErrorCode, (details: Details) => string>> = {
   CANNOT_REMOVE: () =>
     'No se puede quitar a esta persona sin cambiar más resultados. Habría que rehacer el sorteo.',
   NOT_DRAWN: () => 'Primero haz el sorteo.',
+  VOTING_CLOSED: () => 'La votación no está abierta en este momento.',
+  SELF_VOTE: () => 'No puedes votar por tu propia tacita.',
   INTERNAL: () => 'Algo salió mal. Inténtalo otra vez.',
   NETWORK: () => 'Sin conexión. Revisa tu internet.',
 };
@@ -65,4 +67,14 @@ export function drawStatusSummary(soundCount: number, total: number): string {
   return soundCount === total
     ? `Todo conforme: ${soundCount} de ${total} personas tienen a quién regalar y alguien les regala.`
     : `Revisar: solo ${soundCount} de ${total} personas están conformes.`;
+}
+
+export function votesText(count: number): string {
+  return count === 1 ? '1 voto' : `${count} votos`;
+}
+
+export function winnersText(winners: readonly string[]): string {
+  if (winners.length === 0) return 'Nadie votó.';
+  if (winners.length === 1) return `Ganó la tacita de ${winners[0]}`;
+  return `Empate entre las tacitas de ${winners.join(', ')}`;
 }

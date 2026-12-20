@@ -86,7 +86,7 @@ describe('drawing', () => {
   it('closes registration and exclusions once drawn', async () => {
     const { roomId, adminSecret, people } = await roomWith(NAMES);
     await runDraw(context, roomId, adminSecret);
-    await expectCode(joinRoom(context, roomId, 'Elena'), 'ROOM_CLOSED');
+    expect((await joinRoom(context, roomId, 'Elena')).voteOnly).toBe(true);
     await expectCode(
       setExclusions(context, roomId, adminSecret, people[0]?.participantId, []),
       'ALREADY_DRAWN'
@@ -157,7 +157,6 @@ describe('changing the room after the draw', () => {
     await runDraw(context, roomId, adminSecret);
     const before = await resultsOf(roomId, people);
 
-    await expectCode(joinRoom(context, roomId, 'Elena'), 'ROOM_CLOSED');
     await reopenRegistration(context, roomId, adminSecret);
     const elena = await joinRoom(context, roomId, 'Elena');
     const fabio = await joinRoom(context, roomId, 'Fabio');

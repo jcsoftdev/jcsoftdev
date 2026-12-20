@@ -26,19 +26,21 @@ export function DrawStatus({ participants, soundCount, drawnCount }: DrawStatusP
         {drawStatusSummary(soundCount, drawnCount)}
       </p>
       <ul className="flex flex-col gap-1 text-sm">
-        {participants.map((person) => (
-          <li key={person.id} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-ink">{person.name}</span>
-            {person.pending ? (
-              <span className="text-ink-3">Pendiente de sorteo</span>
-            ) : (
-              <span className="flex gap-3">
-                <Mark ok={person.check?.gives ?? false} label="regala" />
-                <Mark ok={person.check ? person.check.receives : false} label="le regalan" />
-              </span>
-            )}
-          </li>
-        ))}
+        {participants
+          .filter((person) => !person.voteOnly)
+          .map((person) => (
+            <li key={person.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-ink">{person.name}</span>
+              {person.pending ? (
+                <span className="text-ink-3">Pendiente de sorteo</span>
+              ) : (
+                <span className="flex gap-3">
+                  <Mark ok={person.check?.gives ?? false} label="regala" />
+                  <Mark ok={person.check ? person.check.receives : false} label="le regalan" />
+                </span>
+              )}
+            </li>
+          ))}
       </ul>
     </div>
   );

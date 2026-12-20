@@ -31,15 +31,23 @@ export function ExclusionsRow({
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
         <span className="font-medium text-ink">{person.name}</span>
         <span className="text-sm text-ink-3">
-          {person.pending ? 'Nuevo · ' : ''}
-          {count === 0 ? 'Conoce a todos' : `No conoce a ${count}`}
+          {person.voteOnly
+            ? 'Llegó después · solo vota'
+            : `${person.pending ? 'Nuevo · ' : ''}${count === 0 ? 'Conoce a todos' : `No conoce a ${count}`}`}
         </span>
       </summary>
       <div className="mt-3 flex flex-col gap-3">
-        <p className="text-sm text-ink-2">
-          Marca a quienes {person.name} no conoce. No le tocará regalarles.
-        </p>
-        <div className="flex flex-wrap gap-2">
+        {person.voteOnly ? (
+          <p className="text-sm text-ink-2">
+            {person.name} se sumó después del sorteo: no entra al intercambio, pero vota y su tacita
+            puede recibir votos.
+          </p>
+        ) : (
+          <p className="text-sm text-ink-2">
+            Marca a quienes {person.name} no conoce. No le tocará regalarles.
+          </p>
+        )}
+        <div className={person.voteOnly ? 'hidden' : 'flex flex-wrap gap-2'}>
           {others.map((other) => {
             const excluded = person.excludedIds.includes(other.id);
             return (
@@ -62,7 +70,9 @@ export function ExclusionsRow({
         {removable ? (
           confirming ? (
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-ink-2">{removalWarning(person.name, drawn)}</p>
+              <p className="text-sm text-ink-2">
+                {removalWarning(person.name, drawn && !person.voteOnly)}
+              </p>
               <div className="flex gap-2">
                 <Button size="sm" variant="danger" onClick={onRemove}>
                   Sí, quitar a {person.name}

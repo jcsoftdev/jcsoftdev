@@ -7,6 +7,7 @@ import type { StoreOperations } from './ports';
 import type { ParticipantRecord, RoomRecord } from './records';
 import { lockAdminRoom, requireAdmin, requireRoom } from './rooms';
 import { parseId, parseIdList } from './validation';
+import { summarizeVoting, type VotingSummary } from './voting';
 
 export interface DrawCheck {
   readonly gives: boolean;
@@ -18,6 +19,7 @@ export interface AdminParticipant {
   readonly name: string;
   readonly excludedIds: readonly string[];
   readonly pending: boolean;
+  readonly voteOnly: boolean;
   readonly check: DrawCheck | null;
 }
 
@@ -30,13 +32,17 @@ export interface AdminView {
   readonly participants: readonly AdminParticipant[];
   readonly soundCount: number | null;
   readonly drawnCount: number;
+  readonly voting: VotingSummary;
 }
 
 export interface ChangeOutcome {
   readonly existingResultChanged: boolean;
 }
 
-const isPending = (person: ParticipantRecord) => person.assignmentSealed === null;
+const isPending = (person: ParticipantRecord) =>
+  person.assignmentSealed === null && !person.voteOnly;
+const inDraw = (people: readonly ParticipantRecord[]) =>
+  people.filter((person) => !person.voteOnly);
 
 function openSafely(
   context: AppContext,
@@ -131,19 +137,22 @@ export async function getAdminView(
 ): Promise<AdminView> {
   const room = requireRoom(await context.store.findRoom(roomId, context.now()));
   requireAdmin(room, adminSecret);
-  const [people, exclusions] = await Promise.all([
+  const [everyone, exclusions, votes] = await Promise.all([
     context.store.listParticipants(roomId),
     context.store.listExclusions(roomId),
+    context.store.listVotes(roomId),
   ]);
+  const people = inDraw(everyone);
   const drawn = room.status !== 'open';
   const checks = drawn ? drawChecks(context, people) : null;
-  const participants = people.map((person) => ({
+  const participants = everyone.map((person) => ({
     id: person.id,
     name: person.name,
     excludedIds: exclusions
       .filter((exclusion) => exclusion.giverId === person.id)
       .map((exclusion) => exclusion.excludedId),
     pending: drawn && isPending(person),
+    voteOnly: person.voteOnly,
     check: checks?.get(person.id) ?? null,
   }));
   return {
@@ -158,6 +167,7 @@ export async function getAdminView(
           .length
       : null,
     drawnCount: checks?.size ?? 0,
+    voting: summarizeVoting(room.votingStatus, everyone, votes),
   };
 }
 
@@ -173,7 +183,7 @@ export async function setExclusions(
 
   await context.store.transaction(async (operations) => {
     const room = await lockAdminRoom(operations, context, roomId, adminSecret);
-    const people = await operations.listParticipants(roomId);
+    const people = inDraw(await operations.listParticipants(roomId));
     const giver = people.find((person) => person.id === giverId);
     if (!giver) throw new AppError('NOT_FOUND');
     const pendingIds = new Set(people.filter(isPending).map((person) => person.id));
@@ -212,16 +222,16 @@ export async function removeParticipant(
     const leaving = people.find((person) => person.id === participantId);
     if (!leaving) throw new AppError('NOT_FOUND');
 
-    if (room.status === 'open' || isPending(leaving)) {
+    if (room.status === 'open' || leaving.voteOnly || isPending(leaving)) {
       await operations.deleteParticipant(roomId, participantId);
       return { existingResultChanged: false };
     }
 
-    const drawnCount = people.filter((person) => !isPending(person)).length;
+    const drawnCount = inDraw(people).filter((person) => !isPending(person)).length;
     if (drawnCount - 1 < MIN_PARTICIPANTS_FOR_DRAW) {
       throw new AppError('NOT_ENOUGH_PEOPLE', { minimum: MIN_PARTICIPANTS_FOR_DRAW });
     }
-    const assignments = openAssignments(context, people);
+    const assignments = openAssignments(context, inDraw(people));
     if (!assignments) throw new AppError('CANNOT_REMOVE');
     const result = removeFromChain(
       assignments,
@@ -300,7 +310,7 @@ export async function runDraw(
 ): Promise<ChangeOutcome> {
   return context.store.transaction(async (operations) => {
     const room = await lockAdminRoom(operations, context, roomId, adminSecret);
-    const people = await operations.listParticipants(roomId);
+    const people = inDraw(await operations.listParticipants(roomId));
     switch (room.status) {
       case 'open':
         return drawEveryone(context, operations, roomId, people);

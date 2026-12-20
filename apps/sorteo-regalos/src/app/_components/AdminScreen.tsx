@@ -11,6 +11,8 @@ import {
   drawNewcomersLabel,
   newcomersNote,
   RESULT_CHANGED_NOTICE,
+  votesText,
+  winnersText,
 } from '../_lib/messages';
 import { useOrigin } from '../_lib/use-origin';
 import { usePolling } from '../_lib/use-polling';
@@ -74,7 +76,9 @@ export function AdminScreen({ roomId }: { readonly roomId: string }) {
   usePolling(
     () => void load(),
     POLL_MILLISECONDS,
-    access === 'granted' && view !== null && view.status !== 'drawn'
+    access === 'granted' &&
+      view !== null &&
+      (view.status !== 'drawn' || view.voting.status === 'open')
   );
 
   async function act(work: () => Promise<unknown>) {
@@ -120,6 +124,12 @@ export function AdminScreen({ roomId }: { readonly roomId: string }) {
   function draw() {
     void act(() =>
       api<ChangeOutcome>(`/rooms/${roomId}/admin/draw`, { method: 'POST', headers: headers() })
+    );
+  }
+
+  function setVoting(status: 'open' | 'closed') {
+    void act(() =>
+      api(`/rooms/${roomId}/admin/voting`, { method: 'PUT', headers: headers(), body: { status } })
     );
   }
 
@@ -221,9 +231,13 @@ export function AdminScreen({ roomId }: { readonly roomId: string }) {
               <ExclusionsRow
                 key={person.id}
                 person={person}
-                others={view.participants.filter((other) => other.id !== person.id)}
+                others={view.participants.filter(
+                  (other) => other.id !== person.id && !other.voteOnly
+                )}
                 canToggle={(otherId) =>
                   !busy &&
+                  !person.voteOnly &&
+                  !view.participants.some((other) => other.id === otherId && other.voteOnly) &&
                   (open ||
                     (reopened &&
                       (person.pending ||
@@ -281,6 +295,37 @@ export function AdminScreen({ roomId }: { readonly roomId: string }) {
             )}
           </>
         )}
+      </GlassPanel>
+
+      <GlassPanel title="Votación: la mejor tacita">
+        <p className="text-ink-2">
+          {view.voting.status === 'none'
+            ? 'Cuando quieras, abre la votación. Cada persona vota desde su enlace por una tacita que no sea la suya. Los que llegaron después pueden entrar al mismo enlace con su nombre y votar.'
+            : view.voting.status === 'open'
+              ? `Votación abierta: ${view.voting.votedCount} de ${view.voting.voterCount} personas ya votaron.`
+              : `Votación cerrada. ${winnersText(view.voting.winners)}. Todos ven el resultado en su enlace.`}
+        </p>
+        {view.voting.status !== 'none' ? (
+          <ol className="flex flex-col gap-1 text-sm">
+            {view.voting.tally.map((entry) => (
+              <li key={entry.id} className="flex items-center justify-between gap-2">
+                <span className="text-ink">{entry.name}</span>
+                <span className="text-ink-2">{votesText(entry.votes)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {view.voting.status === 'open' ? (
+            <Button size="lg" onClick={() => setVoting('closed')} disabled={busy}>
+              Cerrar votación y mostrar resultados
+            </Button>
+          ) : (
+            <Button size="lg" onClick={() => setVoting('open')} disabled={busy}>
+              {view.voting.status === 'none' ? 'Abrir votación' : 'Reabrir votación'}
+            </Button>
+          )}
+        </div>
       </GlassPanel>
 
       <GlassPanel title="Tu enlace de administrador">

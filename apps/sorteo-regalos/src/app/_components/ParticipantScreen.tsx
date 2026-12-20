@@ -11,6 +11,7 @@ import { ErrorNote, GlassPanel } from './GlassPanel';
 import { JoinPanel } from './JoinPanel';
 import { Page } from './Page';
 import { ResultPanel } from './ResultPanel';
+import { VotingPanel } from './VotingPanel';
 
 type View =
   | { readonly kind: 'loading' }
@@ -47,7 +48,10 @@ export function ParticipantScreen({ roomId }: { readonly roomId: string }) {
     void load();
   }, [load]);
 
-  const waiting = view.kind === 'ready' && view.me !== null && view.me.receiverName === null;
+  const current = view.kind === 'ready' ? view.me : null;
+  const waiting =
+    current !== null &&
+    ((current.receiverName === null && !current.voteOnly) || current.votingStatus !== 'closed');
   usePolling(() => void load(), POLL_MILLISECONDS, waiting);
 
   function entered(token: string) {
@@ -79,7 +83,10 @@ export function ParticipantScreen({ roomId }: { readonly roomId: string }) {
   return (
     <Page title={room.name} subtitle="Sorteo de regalos · amigo secreto">
       {me ? (
-        <ResultPanel me={me} peopleCount={room.participants.length} />
+        <>
+          <VotingPanel roomId={roomId} me={me} onVoted={() => void load()} />
+          <ResultPanel me={me} peopleCount={room.participants.length} />
+        </>
       ) : (
         <JoinPanel roomId={roomId} room={room} onEntered={entered} />
       )}

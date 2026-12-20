@@ -6,6 +6,7 @@ import type { RoomRecord } from './records';
 import { requireRoom } from './rooms';
 import { hashSecret, newCode, newToken, textsMatch } from './security';
 import { parseCode, parseId, parseParticipantName, toNameKey } from './validation';
+import { tallyVotes, type VotingResults } from './voting';
 
 const MINUTE_MILLISECONDS = 60_000;
 
@@ -14,6 +15,7 @@ export interface Joined {
   readonly name: string;
   readonly code: string;
   readonly token: string;
+  readonly voteOnly: boolean;
 }
 
 export interface Recovered {
@@ -28,6 +30,11 @@ export interface Me {
   readonly roomName: string;
   readonly status: RoomRecord['status'];
   readonly receiverName: string | null;
+  readonly voteOnly: boolean;
+  readonly votingStatus: RoomRecord['votingStatus'];
+  readonly myVoteId: string | null;
+  readonly candidates: readonly { readonly id: string; readonly name: string }[];
+  readonly results: VotingResults | null;
 }
 
 function freshCode(taken: ReadonlySet<string>): string {
@@ -47,14 +54,21 @@ export async function joinRoom(
 
   const created = await context.store.transaction(async (operations) => {
     const room = requireRoom(await operations.lockRoom(roomId, context.now()));
-    if (!acceptsNewPeople(room.status)) throw new AppError('ROOM_CLOSED');
+    // After the draw, latecomers still join, but only to vote: they never enter the draw.
+    const voteOnly = !acceptsNewPeople(room.status);
     const existing = await operations.listParticipants(roomId);
     if (existing.length >= MAX_PARTICIPANTS) throw new AppError('ROOM_FULL');
     if (existing.some((person) => person.nameKey === nameKey)) throw new AppError('NAME_TAKEN');
     const code = freshCode(new Set(existing.map((person) => person.code)));
-    const participantId = await operations.insertParticipant({ roomId, name, nameKey, code });
+    const participantId = await operations.insertParticipant({
+      roomId,
+      name,
+      nameKey,
+      code,
+      voteOnly,
+    });
     await operations.insertDevice(hashSecret(token), participantId);
-    return { participantId, code };
+    return { participantId, code, voteOnly };
   });
 
   return { ...created, name, token };
@@ -119,6 +133,10 @@ export async function getMe(
   const session = await context.store.findDeviceSession(roomId, hashSecret(token), context.now());
   if (!session) throw new AppError('UNAUTHORIZED');
   const { participant, room } = session;
+  const [people, votes] = await Promise.all([
+    context.store.listParticipants(roomId),
+    context.store.listVotes(roomId),
+  ]);
   return {
     participantId: participant.id,
     name: participant.name,
@@ -128,5 +146,12 @@ export async function getMe(
     receiverName: participant.assignmentSealed
       ? context.sealer.open(participant.assignmentSealed, participant.id)
       : null,
+    voteOnly: participant.voteOnly,
+    votingStatus: room.votingStatus,
+    myVoteId: votes.find((vote) => vote.voterId === participant.id)?.candidateId ?? null,
+    candidates: people
+      .filter((person) => person.id !== participant.id)
+      .map(({ id, name }) => ({ id, name })),
+    results: room.votingStatus === 'closed' ? tallyVotes(people, votes) : null,
   };
 }

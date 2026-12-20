@@ -16,7 +16,12 @@ export function ResultPanel({ me, peopleCount }: ResultPanelProps) {
   return (
     <>
       <GlassPanel title={`Hola, ${me.name}`}>
-        {me.receiverName === null ? (
+        {me.voteOnly ? (
+          <p className="text-ink-2">
+            Te sumaste después del sorteo, así que no entras al intercambio de regalos. Pero sí
+            puedes votar por la mejor tacita, y la tuya también puede recibir votos.
+          </p>
+        ) : me.receiverName === null ? (
           <p className="text-ink-2">
             Ya estás dentro. Somos {peopleCount} {peopleCount === 1 ? 'persona' : 'personas'}.
             Cuando el administrador haga el sorteo, vuelve a este enlace para ver a quién le

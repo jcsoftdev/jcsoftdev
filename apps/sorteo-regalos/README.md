@@ -11,6 +11,8 @@ App independiente dentro del monorepo: no importa `packages/db` ni otras apps. U
 - **Código de 4 dígitos:** vale únicamente dentro de su sala. Sirve para entrar desde otro dispositivo eligiendo el nombre. Cinco fallos bloquean a esa persona 15 minutos.
 - **Sorteo:** lo hace el servidor con un emparejamiento bipartito (sin autoasignación, respetando exclusiones). Si es imposible, informa quiénes lo bloquean y no sortea.
 - **Anonimato:** las asignaciones se guardan cifradas (AES-256-GCM, clave `ASSIGNMENT_KEY`, contexto = id del participante). El administrador no ve asignaciones ni códigos.
+- **Votación de la mejor tacita:** el administrador abre y cierra la votación. Cada persona vota una vez (puede cambiar su voto mientras siga abierta) por una tacita que no sea la suya; el servidor y la base (`CHECK voter_id <> candidate_id`) lo impiden. Al cerrar, todos ven el resultado; el administrador ve el conteo en vivo, nunca quién votó por quién.
+- **Llegaron después del sorteo:** con la sala sorteada, quien abre el enlace y escribe su nombre entra como `vote_only`: vota y su tacita recibe votos, pero no entra al sorteo ni cambia ningún resultado.
 - **Vida de la sala:** vence a los 30 días y el administrador puede borrar todo antes. Una sala vencida se trata como inexistente y se purga al arrancar, cada hora y al crear otra sala.
 
 ## Desarrollo

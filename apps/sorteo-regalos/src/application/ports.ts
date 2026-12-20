@@ -5,6 +5,7 @@ import type {
   NewRoom,
   ParticipantRecord,
   RoomRecord,
+  VoteRecord,
 } from './records';
 
 export interface StoreOperations {
@@ -33,6 +34,9 @@ export interface StoreOperations {
   saveDraw(roomId: string, sealedByParticipant: ReadonlyMap<string, string>): Promise<void>;
   sealAssignments(roomId: string, sealedByParticipant: ReadonlyMap<string, string>): Promise<void>;
   setRoomStatus(roomId: string, status: RoomRecord['status']): Promise<void>;
+  setVotingStatus(roomId: string, status: RoomRecord['votingStatus']): Promise<void>;
+  listVotes(roomId: string): Promise<VoteRecord[]>;
+  saveVote(roomId: string, voterId: string, candidateId: string): Promise<void>;
 }
 
 export interface Store extends StoreOperations {

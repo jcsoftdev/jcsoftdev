@@ -13,6 +13,8 @@ export const ERROR_CODES = [
   'DRAW_IMPOSSIBLE',
   'CANNOT_REMOVE',
   'NOT_DRAWN',
+  'VOTING_CLOSED',
+  'SELF_VOTE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

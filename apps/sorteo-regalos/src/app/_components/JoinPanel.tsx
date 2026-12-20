@@ -22,7 +22,7 @@ const CODE_LENGTH = 4;
 
 export function JoinPanel({ roomId, room, onEntered }: JoinPanelProps) {
   const closed = !acceptsNewPeople(room.status);
-  const [mode, setMode] = useState<Mode>(closed ? 'returning' : 'new');
+  const [mode, setMode] = useState<Mode>('new');
   const [name, setName] = useState('');
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -70,8 +70,14 @@ export function JoinPanel({ roomId, room, onEntered }: JoinPanelProps) {
 
   return (
     <GlassPanel title={mode === 'new' ? 'Escribe tu nombre' : 'Entra con tu código'}>
-      {mode === 'new' && !closed ? (
+      {mode === 'new' ? (
         <form onSubmit={join} className="flex flex-col gap-4">
+          {closed ? (
+            <p className="text-sm text-ink-2">
+              El sorteo ya se hizo. Si llegaste después, escribe tu nombre para votar por la mejor
+              tacita. Si ya estabas registrado, entra con tu código.
+            </p>
+          ) : null}
           <Field label="Tu nombre" hint="Así te verán los demás en la lista.">
             <Input
               value={name}
@@ -82,7 +88,7 @@ export function JoinPanel({ roomId, room, onEntered }: JoinPanelProps) {
           </Field>
           <ErrorNote message={error} />
           <Button type="submit" size="lg" disabled={busy || name.trim().length === 0}>
-            {busy ? 'Entrando…' : 'Entrar al sorteo'}
+            {busy ? 'Entrando…' : closed ? 'Entrar a votar' : 'Entrar al sorteo'}
           </Button>
           <Button variant="ghost" onClick={() => switchTo('returning')}>
             Ya me registré antes
@@ -90,11 +96,6 @@ export function JoinPanel({ roomId, room, onEntered }: JoinPanelProps) {
         </form>
       ) : (
         <form onSubmit={recover} className="flex flex-col gap-4">
-          {closed ? (
-            <p className="text-sm text-ink-2">
-              El sorteo ya se hizo. Si ya estabas registrado, entra con tu código de 4 dígitos.
-            </p>
-          ) : null}
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium text-ink-2">¿Quién eres?</legend>
             <div className="flex flex-wrap gap-2">
@@ -125,11 +126,9 @@ export function JoinPanel({ roomId, room, onEntered }: JoinPanelProps) {
           >
             {busy ? 'Entrando…' : 'Entrar'}
           </Button>
-          {closed ? null : (
-            <Button variant="ghost" onClick={() => switchTo('new')}>
-              Soy nuevo
-            </Button>
-          )}
+          <Button variant="ghost" onClick={() => switchTo('new')}>
+            {closed ? 'Llegué después, quiero votar' : 'Soy nuevo'}
+          </Button>
         </form>
       )}
     </GlassPanel>

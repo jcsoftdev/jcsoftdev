@@ -7,9 +7,10 @@ import type {
   NewRoom,
   ParticipantRecord,
   RoomRecord,
+  VoteRecord,
 } from '../application/records';
 import type { Db } from './database';
-import { devices, exclusions, participants, rooms } from './schema';
+import { devices, exclusions, participants, rooms, votes } from './schema';
 
 function operationsOn(db: Db): StoreOperations {
   const activeRoom = (roomId: string, now: Date) =>
@@ -142,6 +143,27 @@ function operationsOn(db: Db): StoreOperations {
 
     async setRoomStatus(roomId, status) {
       await db.update(rooms).set({ status }).where(eq(rooms.id, roomId));
+    },
+
+    async setVotingStatus(roomId, votingStatus) {
+      await db.update(rooms).set({ votingStatus }).where(eq(rooms.id, roomId));
+    },
+
+    async listVotes(roomId): Promise<VoteRecord[]> {
+      return db
+        .select({ voterId: votes.voterId, candidateId: votes.candidateId })
+        .from(votes)
+        .where(eq(votes.roomId, roomId));
+    },
+
+    async saveVote(roomId, voterId, candidateId) {
+      await db
+        .insert(votes)
+        .values({ roomId, voterId, candidateId })
+        .onConflictDoUpdate({
+          target: votes.voterId,
+          set: { candidateId, createdAt: new Date() },
+        });
     },
   };
 }

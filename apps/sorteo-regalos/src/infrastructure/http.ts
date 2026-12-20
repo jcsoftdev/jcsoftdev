@@ -19,6 +19,8 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
   DRAW_IMPOSSIBLE: 422,
   CANNOT_REMOVE: 409,
   NOT_DRAWN: 409,
+  VOTING_CLOSED: 409,
+  SELF_VOTE: 422,
 };
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const;
