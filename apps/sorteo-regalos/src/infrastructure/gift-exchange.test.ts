@@ -116,11 +116,20 @@ describe('changing the room after the draw', () => {
     expect(outcome.existingResultChanged).toBe(true);
 
     const after = await resultsOf(roomId, staying);
-    const changed = staying.filter((person) => after.get(person.name) !== before.get(person.name));
-    expect(changed).toHaveLength(1);
-    expect(before.get(changed[0]?.name ?? '')).toBe(leaving.name);
-    expect(after.get(changed[0]?.name ?? '')).toBe(before.get(leaving.name));
     expect([...after.values()]).not.toContain(leaving.name);
+    const giver = staying.find((person) => before.get(person.name) === leaving.name);
+    const changed = staying.filter((person) => after.get(person.name) !== before.get(person.name));
+    if (before.get(leaving.name) === giver?.name) {
+      // The leaving person and their giver gave to each other, so the giver cannot simply
+      // take over the leaving person's receiver (that would be themselves): one more result
+      // has to move to fit them back into the chain.
+      expect(changed).toHaveLength(2);
+      expect(changed.map((person) => person.name)).toContain(giver?.name);
+    } else {
+      expect(changed).toHaveLength(1);
+      expect(changed[0]?.name).toBe(giver?.name);
+      expect(after.get(changed[0]?.name ?? '')).toBe(before.get(leaving.name));
+    }
 
     const view = await getAdminView(context, roomId, adminSecret);
     expect(view.soundCount).toBe(FIVE.length - 1);
