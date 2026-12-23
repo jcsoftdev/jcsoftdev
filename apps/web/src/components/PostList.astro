@@ -1,0 +1,84 @@
+---
+import type { PublicPost } from "../lib/blog-fetch";
+import { formatPostDate } from "../lib/post-date";
+
+interface Props {
+  posts: PublicPost[];
+  headingLevel: "h2" | "h3";
+  showExcerpt?: boolean;
+}
+
+const { posts, headingLevel: Heading, showExcerpt = false } = Astro.props;
+---
+
+<ol class="posts" role="list">
+  {
+    posts.map(({ slug, title, excerpt, publishedAt }) => (
+      <li>
+        <a href={`/blog/${slug}`}>
+          <Heading class="posts__title">{title}</Heading>
+          {publishedAt && (
+            <time datetime={publishedAt}>{formatPostDate(publishedAt)}</time>
+          )}
+          {showExcerpt && excerpt && <p>{excerpt}</p>}
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .posts {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  a {
+    display: grid;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem;
+  }
+
+  .posts__title {
+    font-size: var(--text-title);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  a:hover .posts__title {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  time {
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+  }
+
+  p {
+    max-width: var(--measure);
+  }
+
+  @media (min-width: 60rem) {
+    a {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: baseline;
+      padding-block: 1.75rem;
+    }
+
+    .posts__title,
+    p {
+      grid-column: 5 / -1;
+    }
+
+    time {
+      grid-column: 1 / span 4;
+      grid-row: 1;
+    }
+  }
+</style>

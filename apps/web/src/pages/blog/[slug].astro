@@ -5,7 +5,6 @@
  * SSR — renders a single published post fetched by slug from the API.
  * The API returns pre-compiled MDX HTML (cached in Valkey by the public-blog route).
  * This page is a thin presentation layer: it receives HTML and renders it.
- * Styled with the landing's display language (styles/blog.css).
  *
  * Route: /blog/[slug]
  *
@@ -22,12 +21,12 @@
  * Full OG/SEO meta is deferred to the `seo` change.
  *
  * Reading column: var(--reading-column) (65ch) per REQ-BLOG-3, with a sticky
- * table of contents beside it from 1024px.
+ * table of contents beside it from 960px.
  * The API HTML is already sanitized; the only transformation done here is
  * adding id attributes to h2/h3 (lib/post-headings.ts).
  */
 import RootLayout from "../../layouts/RootLayout.astro";
-import SplitHeading from "../../components/SplitHeading.astro";
+import PostList from "../../components/PostList.astro";
 import {
   buildHeroImageUrl,
   fetchBlogPost,
@@ -115,37 +114,20 @@ const articleJsonLd = [
   ogEyebrow="Writing"
   jsonLd={articleJsonLd}
 >
-  <div
-    id="scroll-progress"
-    aria-hidden="true"
-    class="fixed top-0 z-[var(--z-header)] h-[2px] origin-left motion-reduce:hidden"
-    style="left: var(--rail-w); width: calc(100% - var(--rail-w)); background: var(--color-accent); transform: scaleX(0); transition: transform 80ms linear;"
-  >
-  </div>
-
-  <main class="blog-page">
-    <article class="blog-shell">
-      <header data-reveal class="post-head">
-        <a data-reveal-item href="/blog" class="post-back">
-          <span aria-hidden="true">&larr;</span> Writing
-        </a>
-        <SplitHeading as="h1" text={post.title} class="post-title" />
-        <div data-reveal-item class="post-meta">
+  <main class="shell post">
+    <article>
+      <header class="post__head">
+        <a href="/blog" class="text-link">Back to writing</a>
+        <h1>{post.title}</h1>
+        <p class="post__meta">
           {
             publishedLabel && post.publishedAt && (
               <time datetime={post.publishedAt}>{publishedLabel}</time>
             )
           }
-          {publishedLabel && <span class="post-meta__dot" aria-hidden="true" />}
           <span>{minutes} min read</span>
-        </div>
-        {
-          post.excerpt && (
-            <p data-reveal-item class="post-excerpt">
-              {post.excerpt}
-            </p>
-          )
-        }
+        </p>
+        {post.excerpt && <p class="post__excerpt">{post.excerpt}</p>}
       </header>
 
       {
@@ -153,7 +135,7 @@ const articleJsonLd = [
           <img
             src={heroImageUrl}
             alt={post.title}
-            class="post-hero"
+            class="post__hero"
             loading="eager"
             fetchpriority="high"
             decoding="async"
@@ -161,97 +143,45 @@ const articleJsonLd = [
         )
       }
 
-      <div class:list={["post-layout", toc.length >= 2 && "post-layout--toc"]}>
-        <div class="post-body">
-          {
-            /* Sanitized server-side per ADR-14; only id attributes were added. */
-          }
-          <div class="post-prose" set:html={proseHtml} />
-
-          <footer class="post-foot">
-            <a href="/blog" class="blog-link">
-              <span aria-hidden="true">&larr;</span> All writing
-            </a>
-            <button type="button" class="blog-link" data-copy-link={canonical}>
-              <span data-copy-label aria-live="polite">Copy link</span>
-            </button>
-          </footer>
-        </div>
-
+      <div class="post__layout">
         {
           toc.length >= 2 && (
-            <nav class="post-toc" aria-label="Table of contents" data-toc>
-              <span class="eyebrow-label">On this page</span>
-              <ul class="post-toc__list">
-                {toc.map((entry) => (
-                  <li>
-                    <a
-                      href={`#${entry.id}`}
-                      class:list={[
-                        "post-toc__link",
-                        entry.level === 3 && "post-toc__link--sub",
-                      ]}
-                    >
-                      {entry.text}
-                    </a>
+            <nav class="post__toc" aria-label="Table of contents" data-toc>
+              <p>On this page</p>
+              <ul role="list">
+                {toc.map(({ id, text, level }) => (
+                  <li class:list={[level === 3 && "post__toc-sub"]}>
+                    <a href={`#${id}`}>{text}</a>
                   </li>
                 ))}
               </ul>
             </nav>
           )
         }
+        <div class="post__body">
+          <div class="post-prose" set:html={proseHtml} />
+          <button
+            type="button"
+            class="button button--quiet no-print"
+            data-copy={canonical}
+          >
+            <span data-copy-label aria-live="polite">Copy link</span>
+          </button>
+        </div>
       </div>
-
-      {
-        more.length > 0 && (
-          <section class="post-more" aria-labelledby="more-writing">
-            <div class="post-more__head">
-              <h2 id="more-writing" class="eyebrow-label">
-                More writing
-              </h2>
-              <a href="/blog" class="post-back">
-                All posts <span aria-hidden="true">&rarr;</span>
-              </a>
-            </div>
-            <ul role="list" class="blog-list">
-              {more.map((p, i) => (
-                <li>
-                  <a href={`/blog/${p.slug}`} class="blog-row">
-                    <span
-                      class="display-numeral blog-row__numeral"
-                      aria-hidden="true"
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <h3 class="blog-row__title">{p.title}</h3>
-                    </div>
-                    <div class="blog-row__meta">
-                      {p.publishedAt && (
-                        <time datetime={p.publishedAt}>
-                          {formatPostDate(p.publishedAt)}
-                        </time>
-                      )}
-                      <span class="blog-row__arrow" aria-hidden="true">
-                        &rarr;
-                      </span>
-                    </div>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
     </article>
+
+    {
+      more.length > 0 && (
+        <section class="post__more no-print">
+          <h2>More writing</h2>
+          <PostList posts={more} headingLevel="h3" />
+        </section>
+      )
+    }
   </main>
 </RootLayout>
 
-<script is:inline>
-  // JS marker first, so [data-reveal-item] only hides when it can be released.
-  document.documentElement.classList.add("js");
-</script>
-
 <script>
-  import "../../scripts/blog-client";
+  import "../../scripts/post-toc";
 </script>
