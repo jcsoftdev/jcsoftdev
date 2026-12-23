@@ -13,9 +13,11 @@
  *   1. UPSERT every seed row (ON CONFLICT DO UPDATE) — content wins over drift
  *   2. DELETE the superseded project slugs an earlier seed wrote
  *   3. DELETE experience rows past the current displayOrder range
+ *   4. ADD the seed posts that are missing, never touching one that exists
  *
  * It does NOT touch rows it never owned — an admin-authored project keeps its
- * place, and `posts` / `media` are not in scope at all.
+ * place, a post edited or archived in the admin stays that way, and `media` is not
+ * in scope at all.
  *
  * CLI usage:
  *   pnpm --filter @jcsoftdev/db seed:sync                    # dev/staging
@@ -27,6 +29,7 @@ import { gt, inArray, sql } from 'drizzle-orm';
 import type { drizzle } from 'drizzle-orm/postgres-js';
 import { experiences, projects } from '../schema/index.js';
 import { seedExperiences, seedProjects } from './data.js';
+import { addMissingPosts } from './posts.js';
 
 type DbClient = ReturnType<typeof drizzle>;
 
@@ -52,10 +55,10 @@ export const SUPERSEDED_PROJECT_SLUGS = [
  * Runs in a single transaction: a partial sync would leave the portfolio showing
  * a mix of two different CVs.
  */
-export async function syncSeedData(db: DbClient): Promise<void> {
+export async function syncSeedData(db: DbClient): Promise<{ addedPosts: number }> {
   const maxDisplayOrder = Math.max(...seedExperiences.map((e) => e.displayOrder ?? 0));
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     await tx
       .insert(projects)
       .values(seedProjects)
@@ -92,6 +95,8 @@ export async function syncSeedData(db: DbClient): Promise<void> {
 
     // Rows with a NULL displayOrder were never seeded — leave them be.
     await tx.delete(experiences).where(gt(experiences.displayOrder, maxDisplayOrder));
+
+    return { addedPosts: await addMissingPosts(tx) };
   });
 }
 
@@ -133,9 +138,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const pgSql = postgres(url, { max: 1 });
 
   try {
-    await syncSeedData(drizzleClient(pgSql));
+    const { addedPosts } = await syncSeedData(drizzleClient(pgSql));
     console.log(
-      `seed:sync completed — ${seedProjects.length} projects, ${seedExperiences.length} experiences.`
+      `seed:sync completed — ${seedProjects.length} projects, ${seedExperiences.length} experiences, ${addedPosts} new posts.`
     );
   } finally {
     await pgSql.end();

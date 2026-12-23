@@ -12,6 +12,7 @@
  * 3. Sync removes experience rows past the current displayOrder range
  * 4. Sync leaves rows it does not manage alone (admin-authored projects, posts)
  * 5. Sync is idempotent — running twice yields identical counts
+ * 6. Sync adds missing posts once there is an author, and never overwrites one
  *
  * Timeout: 120 s to account for container startup on cold machines.
  */
@@ -24,6 +25,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedExperiences, seedProjects } from './data.js';
+import { seedPostsNewestFirst } from './posts.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_FOLDER = join(__dirname, '..', '..', 'migrations');
@@ -128,5 +130,30 @@ describe.sequential('sync.integration', { timeout: 120_000 }, () => {
 
     expect(afterProjects[0]?.count).toBe(beforeProjects[0]?.count);
     expect(afterExperiences[0]?.count).toBe(beforeExperiences[0]?.count);
+  });
+
+  it('adds no posts while nobody can be their author', async () => {
+    const { syncSeedData } = await import('./sync.js');
+    expect(await syncSeedData(db)).toEqual({ addedPosts: 0 });
+  });
+
+  it('publishes the missing posts newest first and keeps the ones edited or archived', async () => {
+    const { syncSeedData } = await import('./sync.js');
+    await sql`INSERT INTO users (email) VALUES ('author@example.com')`;
+    expect(await syncSeedData(db)).toEqual({ addedPosts: seedPostsNewestFirst.length });
+
+    const published =
+      await sql`SELECT slug FROM posts WHERE status = 'published' ORDER BY created_at DESC`;
+    expect(published.map((row) => row.slug)).toEqual(seedPostsNewestFirst.map(({ slug }) => slug));
+
+    const [edited, archived] = seedPostsNewestFirst.map(({ slug }) => slug);
+    await sql`UPDATE posts SET title = 'Edited in the admin' WHERE slug = ${edited ?? ''}`;
+    await sql`UPDATE posts SET status = 'archived' WHERE slug = ${archived ?? ''}`;
+    expect(await syncSeedData(db)).toEqual({ addedPosts: 0 });
+
+    const kept =
+      await sql`SELECT title, status FROM posts WHERE slug IN (${edited ?? ''}, ${archived ?? ''}) ORDER BY created_at DESC`;
+    expect(kept[0]?.title).toBe('Edited in the admin');
+    expect(kept[1]?.status).toBe('archived');
   });
 });

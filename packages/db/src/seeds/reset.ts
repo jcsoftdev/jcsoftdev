@@ -46,8 +46,8 @@ export function checkProductionGuard(): void {
  * RESTART IDENTITY resets all sequences so auto-increment IDs restart from 1.
  * CASCADE handles FK-referencing child rows in other tables.
  *
- * NOTE: The `posts` table is intentionally NOT truncated — blog content is
- * admin-authored, not seeded, and must survive a seed reset.
+ * NOTE: The `posts` table is intentionally NOT truncated — posts are edited in
+ * the admin and must survive a seed reset. The seed only adds missing ones.
  */
 export async function truncateAndReseed(db: DbClient): Promise<void> {
   await db.execute(

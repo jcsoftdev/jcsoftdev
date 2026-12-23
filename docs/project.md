@@ -127,7 +127,7 @@ pnpm --filter @jcsoftdev/db db:migrate
 # 7. Bootstrap MinIO bucket (first time only)
 bash infra/minio/bootstrap.sh
 
-# 8. Seed sample data — projects and experiences (idempotent, safe to re-run)
+# 8. Seed sample data — projects, experiences and, once a user exists, posts (idempotent, safe to re-run)
 pnpm --filter @jcsoftdev/db seed
 # For a fresh DB (truncate + re-seed), use:
 # pnpm --filter @jcsoftdev/db seed:reset --confirm
@@ -161,6 +161,8 @@ pnpm --filter @jcsoftdev/db seed
 
 # Sync seed — upserts every row from data.ts and prunes superseded ones.
 # Use when the seed CONTENT changed; `seed` alone can only add rows, never update.
+# Posts (packages/db/src/seeds/posts) are the exception: both commands only add the
+# missing ones, so a post edited or archived in the admin stays as it is.
 pnpm --filter @jcsoftdev/db seed:sync
 
 # Reset seed — TRUNCATES projects + experiences, then re-seeds from scratch
