@@ -1,28 +1,12 @@
 ---
-/**
- * Home — single-page portfolio, rail layout.
- *
- * Hero → Selected Work → Experience → About → Contact.
- *
- * The chrome (nav, status, stack, contact) lives in SideRail and is on screen
- * at every scroll position, so the sections here carry content only: no
- * repeated stack list, no repeated email, and a contact section that no longer
- * has to be the page's single conversion point.
- */
-import HeroIsland from "../components/HeroIsland.tsx";
-import CopyEmail from "../components/islands/CopyEmail.tsx";
-import { ExperienceIsland } from "../components/islands/ExperienceIsland.tsx";
-import { ProjectsGrid } from "../components/islands/ProjectsGrid.tsx";
-import CountUp from "../components/islands/CountUp.tsx";
-import MarqueeBand from "../components/MarqueeBand.astro";
-import SplitHeading from "../components/SplitHeading.astro";
+import CaseStudy from "../components/CaseStudy.astro";
+import ExperienceList from "../components/ExperienceList.astro";
+import Hero from "../components/Hero.astro";
+import ProjectIndex from "../components/ProjectIndex.astro";
 import RootLayout from "../layouts/RootLayout.astro";
+import { selectWork } from "../lib/case-studies";
 import { fetchPortfolioResilient } from "../lib/portfolio-fetch";
-import {
-  AUTHOR_EMAIL,
-  buildPersonSchema,
-  buildWebSiteSchema,
-} from "../lib/seo";
+import { buildPersonSchema, buildWebSiteSchema } from "../lib/seo";
 
 export const prerender = false;
 
@@ -35,43 +19,25 @@ const pageDescription =
 
 const homeJsonLd = [buildPersonSchema(), buildWebSiteSchema()];
 
-// Resilient by construction: live → last good → committed snapshot. The page
-// can no longer render "0 projects" next to "Error loading data. Make sure the
-// API is running." — which is what a hiring manager saw while the API was down.
-const portfolio = await fetchPortfolioResilient();
-const projects = portfolio.projects;
-const experiences = portfolio.experiences;
+const { projects, experiences } = await fetchPortfolioResilient();
+const { caseStudies, index } = selectWork(projects);
 
-/** Shared gutter. Fluid padding rather than stepped, because the column's width
- *  varies continuously with the rail. `mx-auto` self-activates: it does nothing
- *  until the column is wider than the max-width, so content stays left-aligned
- *  against the rail on ordinary screens and stops looking abandoned on an
- *  ultrawide one. */
-const GUTTER = "mx-auto w-full max-w-[75rem] px-[var(--gutter)]";
-const EYEBROW =
-  "font-mono text-[10px] uppercase tracking-[0.2em] text-[color:var(--color-text-muted)]";
-/** Section label rendered as `( LABEL )`. */
-const SECTION_EYEBROW = "eyebrow-label";
-
-/** Derived from the About copy: architecture, performance, teaching. */
-const HOW_I_WORK = [
+const principles = [
   {
-    title: "Architecture",
-    body: "Hexagonal, DDD and Screaming architecture, so the structure shows what the system does.",
+    name: "Architecture",
+    practice:
+      "Hexagonal, DDD and Screaming architecture, so the structure shows what the system does.",
   },
   {
-    title: "Performance",
-    body: "SSR/SSG, caching and query tuning.",
+    name: "Performance",
+    practice: "Server rendering, static generation, caching and query tuning.",
   },
   {
-    title: "Teaching",
-    body: "Writing, code review and pairing with anyone willing to push past their comfort zone.",
+    name: "Teaching",
+    practice:
+      "Writing, code review and pairing with anyone willing to push past their comfort zone.",
   },
 ];
-
-const CONTACT_HEADING = "Have a problem worth solving?";
-/** Index of the first word that carries the accent colour in the contact heading. */
-const CONTACT_ACCENT_FROM = 4;
 ---
 
 <RootLayout
@@ -80,6 +46,7 @@ const CONTACT_ACCENT_FROM = 4;
   canonical={canonicalUrl}
   type="website"
   ogEyebrow="Portfolio"
+  headerOnBoard
   keywords={[
     "Juan Carlos Valencia",
     "jcsoftdev",
@@ -98,458 +65,126 @@ const CONTACT_ACCENT_FROM = 4;
   jsonLd={homeJsonLd}
 >
   <main>
-    {
-      /* Scroll progress — inset past the rail so it measures the column it tracks */
-    }
-    <div
-      id="scroll-progress"
-      aria-hidden="true"
-      class="fixed top-0 z-[var(--z-header)] h-[2px] origin-left"
-      style="left: var(--rail-w); width: calc(100% - var(--rail-w)); background: var(--color-accent); transform: scaleX(0); transition: transform 80ms linear;"
-    >
-    </div>
+    <Hero />
 
-    {/* ── Hero ───────────────────────────────────────────────────── */}
-    <HeroIsland client:idle />
-
-    {/* ── Selected Work ──────────────────────────────────────────── */}
-    <section
-      id="work"
-      data-reveal
-      class="scroll-mt-[var(--header-height)] bg-[color:var(--color-background)] border-t border-[color:var(--color-border)]"
-    >
-      <div class={`${GUTTER} pt-[var(--section-py)] pb-4`}>
-        <div class="flex items-end justify-between gap-6 pb-4">
-          <div class="space-y-2.5">
-            <span data-reveal-item class={`${SECTION_EYEBROW} block`}>
-              Portfolio
-            </span>
-            <SplitHeading text="Selected work" />
-            <p
-              data-reveal-item
-              class="max-w-[40ch] text-[color:var(--color-text-secondary)]"
-            >
-              Things I've shipped over the years.
-            </p>
-          </div>
-          <span
-            data-reveal-item
-            class="hidden shrink-0 font-mono text-xs italic text-[color:var(--color-text-muted)] @xl:inline-flex"
-          >
-            {projects.length}
-            {projects.length === 1 ? "project" : "projects"}
-          </span>
-        </div>
+    <section id="work" class="shell work">
+      <h2 class="section-title">Selected work</h2>
+      <div class="work__cases">
+        {caseStudies.map((study) => <CaseStudy study={study} />)}
       </div>
-      <div data-reveal-item class={`${GUTTER} pb-[var(--section-py)]`}>
-        <ProjectsGrid projects={projects} client:visible />
+      <div class="work__index">
+        <h3>Everything else</h3>
+        <ProjectIndex projects={index} />
       </div>
     </section>
 
-    <MarqueeBand
-      words={[
-        "Python",
-        "TypeScript",
-        "React",
-        "Next.js",
-        "Node.js",
-        "Go",
-        "PostgreSQL",
-        "AWS",
-      ]}
-    />
-
-    {/* ── Experience ─────────────────────────────────────────────── */}
-    <section
-      id="experience"
-      data-reveal
-      class="scroll-mt-[var(--header-height)] bg-[color:var(--color-surface)] border-t border-[color:var(--color-border)]"
-    >
-      <div class={`${GUTTER} pt-[var(--section-py)] pb-4`}>
-        <div class="flex items-end justify-between gap-6 pb-4">
-          <div class="space-y-2.5">
-            <span data-reveal-item class={`${SECTION_EYEBROW} block`}>
-              Career
-            </span>
-            <SplitHeading text="Experience" />
-          </div>
-          <span
-            data-reveal-item
-            class="font-mono text-xs italic text-[color:var(--color-text-muted)]"
-          >
-            {experiences.length}
-            {experiences.length === 1 ? "role" : "roles"} · 9+ years
-          </span>
-        </div>
+    <section id="experience" class="shell split">
+      <div>
+        <h2 class="section-title">Experience</h2>
+        <p class="split__aside">
+          Every project, stack and date is in
+          <a class="text-link" href="/resume">the full résumé</a>.
+        </p>
       </div>
-      <div data-reveal-item class={`${GUTTER} pb-[var(--section-py)]`}>
-        <ExperienceIsland experiences={experiences} client:visible />
-      </div>
+      <div><ExperienceList experiences={experiences} /></div>
     </section>
 
-    {/* ── About ──────────────────────────────────────────────────── */}
-    <section
-      id="about"
-      data-reveal
-      class="scroll-mt-[var(--header-height)] bg-[color:var(--color-background)] border-t border-[color:var(--color-border)]"
-    >
-      <div
-        class={`${GUTTER} grid gap-8 py-[var(--section-py)] @5xl:grid-cols-[minmax(0,1fr)_22rem] @5xl:gap-10`}
-      >
-        <div class="flex flex-col gap-5">
-          <span data-reveal-item class={SECTION_EYEBROW}>Profile</span>
-          <SplitHeading text="About" />
-          <p
-            data-reveal-item
-            class="font-display text-xl font-medium tracking-tight text-[color:var(--color-text-primary)]"
-          >
-            The shape of my work.
-          </p>
-          <p
-            data-reveal-item
-            class="max-w-[58ch] text-lg leading-relaxed text-[color:var(--color-text-primary)]"
-          >
-            I care about <em
-              class="font-medium not-italic text-[color:var(--color-text-primary)]"
-              >clean architecture</em
-            >
-            (Hexagonal, DDD, Screaming),
-            <em
-              class="font-medium not-italic text-[color:var(--color-text-primary)]"
-              >performance</em
-            >
-            (SSR/SSG, caching, query tuning), and
-            <em
-              class="font-medium not-italic text-[color:var(--color-text-primary)]"
-              >teaching</em
-            >
-            — writing, code review, and pairing with anyone willing to push past their
-            comfort zone.
-          </p>
-          <p
-            data-reveal-item
-            class="max-w-[58ch] leading-relaxed text-[color:var(--color-text-secondary)]"
-          >
-            Comfortable across the stack — frontend, backend, data, infra — and
-            in recent years taking generative AI to production with LangGraph
-            and Amazon Bedrock. Allergic to shortcuts.
-          </p>
-
-          <ol
-            aria-label="How I work"
-            class="mt-4 grid list-none gap-3 p-0 @3xl:grid-cols-3"
-          >
-            {
-              HOW_I_WORK.map((step, i) => (
-                <li
-                  data-reveal-item
-                  class="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 transition-[border-color,background-color] duration-[var(--duration-base)] ease-[var(--ease-out-expo)] hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-surface-elevated)]"
-                >
-                  <span class="display-numeral block text-[color:var(--color-text-faint)]">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <h3 class="mt-3 font-display text-lg font-semibold tracking-tight text-[color:var(--color-text-primary)]">
-                    {step.title}
-                  </h3>
-                  <p class="mt-1 max-w-[30ch] text-sm leading-relaxed text-[color:var(--color-text-secondary)]">
-                    {step.body}
-                  </p>
-                </li>
-              ))
-            }
-          </ol>
-
+    <section id="about" class="shell split">
+      <h2 class="section-title">How I work</h2>
+      <div class="about">
+        <dl>
           {
-            /* Reading used to be a stat cell doing nothing. It belongs next to
-              the writing it feeds. */
+            principles.map(({ name, practice }) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{practice}</dd>
+              </div>
+            ))
           }
-          <div
-            data-reveal-item
-            class="mt-2 flex flex-wrap items-center justify-between gap-4 rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-5 py-4"
-          >
-            <div class="flex flex-col gap-1">
-              <span class={EYEBROW}>Currently reading</span>
-              <span class="font-medium text-[color:var(--color-text-primary)]"
-                >Designing Data-Intensive Applications</span
-              >
-            </div>
-            <a
-              href="/blog"
-              class="inline-flex items-center gap-2 rounded-sm font-mono text-xs uppercase tracking-[0.12em] text-[color:var(--color-accent)] outline-none transition-[color,transform] motion-safe:active:translate-y-px hover:text-[color:var(--color-accent-hover)] focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)]"
-            >
-              Notes
-              <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </div>
-
-        {
-          /* Numbers readout — only figures that are actually true. "Companies: 7"
-            is gone: over eight years it reads as churn as easily as breadth, and
-            the number alone cannot say which. */
-        }
-        <aside data-reveal-item class="@5xl:pt-9">
-          <div
-            class="rounded-md border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5"
-          >
-            <p class={`${SECTION_EYEBROW} mb-4 block`}>By the numbers</p>
-            <dl class="flex flex-col">
-              <div
-                class="flex items-baseline justify-between gap-3 border-b border-[color:var(--color-border)] pb-3"
-              >
-                <dt
-                  class="font-mono text-xs text-[color:var(--color-text-muted)]"
-                >
-                  Shipping since
-                </dt>
-                <dd
-                  class="display-numeral text-[color:var(--color-text-primary)]"
-                >
-                  <CountUp value={2017} client:visible />
-                </dd>
-              </div>
-              <div
-                class="flex items-baseline justify-between gap-3 border-b border-[color:var(--color-border)] py-3"
-              >
-                <dt
-                  class="font-mono text-xs text-[color:var(--color-text-muted)]"
-                >
-                  Projects listed
-                </dt>
-                <dd
-                  class="display-numeral text-[color:var(--color-text-primary)]"
-                >
-                  <CountUp value={projects.length} client:visible />
-                </dd>
-              </div>
-              <div class="flex items-baseline justify-between gap-3 pt-3">
-                <dt
-                  class="font-mono text-xs text-[color:var(--color-text-muted)]"
-                >
-                  Roles
-                </dt>
-                <dd
-                  class="display-numeral text-[color:var(--color-text-primary)]"
-                >
-                  <CountUp value={experiences.length} client:visible />
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    {/* ── Contact ────────────────────────────────────────────────── */}
-    <section
-      id="contact"
-      data-reveal
-      class="relative scroll-mt-[var(--header-height)] bg-[color:var(--color-surface)] border-t border-[color:var(--color-border)]"
-    >
-      <div
-        class={`${GUTTER} relative py-[var(--section-py)]`}
-        style="z-index: var(--z-content);"
-      >
-        <div class="max-w-[58ch] space-y-4">
-          <div data-reveal-item class="flex items-center gap-3">
-            <span
-              class="inline-block h-2 w-2 rounded-full bg-[color:var(--color-success)]"
-            ></span>
-            <span class={SECTION_EYEBROW}>Get in touch</span>
-          </div>
-          <SplitHeading
-            text={CONTACT_HEADING}
-            accentFrom={CONTACT_ACCENT_FROM}
-          />
-          <p
-            data-reveal-item
-            class="text-lg italic text-[color:var(--color-text-secondary)]"
-          >
-            If your team needs an extra senior engineer who ships, mentors, and
-            thinks in systems — let's talk.
-          </p>
-        </div>
-
-        <div
-          class="mt-8 grid gap-8 border-t border-[color:var(--color-border)] pt-8 @5xl:grid-cols-[minmax(0,1fr)_22rem]"
-        >
-          <div data-reveal-item class="flex flex-col gap-3">
-            <span class={EYEBROW}>Primary · Email</span>
-            <CopyEmail
-              client:visible
-              email={AUTHOR_EMAIL}
-              note="Replies under 24h on weekdays"
-            />
-          </div>
-
-          <div class="flex flex-col gap-2.5">
-            <span data-reveal-item class={EYEBROW}>Or find me on</span>
-            <ul class="flex flex-col gap-2">
-              {
-                [
-                  {
-                    label: "github",
-                    handle: "/jcsoftdev",
-                    href: "https://github.com/jcsoftdev",
-                    external: true,
-                  },
-                  {
-                    label: "linkedin",
-                    handle: "/in/jcsoftdev",
-                    href: "https://linkedin.com/in/jcsoftdev",
-                    external: true,
-                  },
-                  {
-                    label: "blog",
-                    handle: "/writing",
-                    href: "/blog",
-                    external: false,
-                  },
-                  {
-                    label: "rss",
-                    handle: "/rss.xml",
-                    href: "/rss.xml",
-                    external: false,
-                  },
-                ].map(({ label, handle, href, external }) => (
-                  <li data-reveal-item>
-                    <a
-                      href={href}
-                      {...(external
-                        ? { target: "_blank", rel: "noopener noreferrer" }
-                        : {})}
-                      class="group flex items-center justify-between rounded-sm border border-[color:var(--color-border)] bg-[color:var(--color-surface-elevated)] px-4 py-3 font-mono text-sm text-[color:var(--color-text-secondary)] outline-none transition-[border-color,color] duration-[var(--duration-base)] ease-[var(--ease-out-expo)] hover:border-[color:var(--color-border-strong)] hover:text-[color:var(--color-text-primary)] focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)]"
-                    >
-                      <span class="flex items-center gap-3">
-                        <span class="text-[color:var(--color-text-muted)]">
-                          {label}
-                        </span>
-                        <span>{handle}</span>
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        class="text-[color:var(--color-text-muted)] transition-[color,transform] duration-[var(--duration-base)] ease-[var(--ease-out-expo)] motion-safe:group-hover:translate-x-1 group-hover:text-[color:var(--color-accent)]"
-                      >
-                        →
-                      </span>
-                    </a>
-                  </li>
-                ))
-              }
-            </ul>
-          </div>
-        </div>
+        </dl>
+        <p>
+          I'm comfortable across the stack, from frontend and backend to data
+          and infrastructure, and allergic to shortcuts. Right now I'm reading
+          <cite>Designing Data-Intensive Applications</cite>. What I learn ends
+          up in <a class="text-link" href="/blog">my notes</a>.
+        </p>
       </div>
     </section>
   </main>
 </RootLayout>
 
-<script is:inline>
-  // Mark JS as available BEFORE any [data-reveal-item] elements render their CSS
-  // — prevents flash-of-invisible-content if JS fails or is disabled.
-  document.documentElement.classList.add("js");
-</script>
+<style>
+  .work {
+    padding-block: var(--section-space);
+  }
 
-<script>
-  // Scroll progress bar — pure scroll math, no animation library needed.
-  const initProgress = () => {
-    const bar = document.getElementById("scroll-progress");
-    if (!bar) return;
-    // Runs on module execution and again on astro:page-load — bind once, or the
-    // window collects a scroll listener per navigation.
-    if (bar.dataset.bound === "true") return;
-    bar.dataset.bound = "true";
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
-      bar.style.transform = `scaleX(${ratio})`;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  };
+  .work__cases {
+    display: grid;
+    gap: clamp(5rem, 3.5rem + 6vw, 9rem);
+    margin-top: clamp(2.5rem, 2rem + 2vw, 4rem);
+  }
 
-  // Reveal animations — IntersectionObserver + CSS transitions.
-  let activeObserver: IntersectionObserver | null = null;
+  .work__index {
+    margin-top: clamp(5rem, 3.5rem + 6vw, 9rem);
+  }
 
-  const initReveals = () => {
-    activeObserver?.disconnect();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      // The CSS media query below handles the no-animation state.
-      return;
+  .work__index h3 {
+    margin-bottom: 1.25rem;
+    font-size: var(--text-title);
+    letter-spacing: -0.02em;
+  }
+
+  .split {
+    display: grid;
+    gap: 2.5rem 2rem;
+    padding-bottom: var(--section-space);
+  }
+
+  .split__aside {
+    max-width: 26ch;
+    margin-top: 1rem;
+  }
+
+  .about dl {
+    display: grid;
+    gap: 1.5rem;
+    margin: 0;
+  }
+
+  .about dt {
+    color: var(--color-text-primary);
+    font-size: var(--text-lead);
+    font-weight: 650;
+  }
+
+  .about dd {
+    max-width: 52ch;
+    margin: 0;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  .about p {
+    max-width: var(--measure);
+    margin-top: 2.5rem;
+  }
+
+  .about cite {
+    color: var(--color-text-primary);
+    font-style: normal;
+  }
+
+  @media (min-width: 60rem) {
+    .split {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
     }
 
-    const sections = document.querySelectorAll<HTMLElement>("[data-reveal]");
-    activeObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const section = entry.target as HTMLElement;
-          const items =
-            section.querySelectorAll<HTMLElement>("[data-reveal-item]");
-          if (items.length === 0) {
-            section.classList.add("is-revealed");
-          } else {
-            items.forEach((item, i) => {
-              item.style.setProperty(
-                "--reveal-delay",
-                `${Math.min(i, 9) * 55}ms`,
-              );
-              item.classList.add("is-revealed");
-            });
-          }
-          activeObserver?.unobserve(section);
-        }
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -8% 0px" },
-    );
+    .split > :first-child {
+      grid-column: 1 / span 4;
+    }
 
-    for (const section of sections) activeObserver.observe(section);
-  };
-
-  const init = () => {
-    initProgress();
-    initReveals();
-  };
-
-  init();
-  document.addEventListener("astro:page-load", init);
-</script>
-
-<style is:global>
-  /* Reveal items: hidden until intersection, then transition in.
-     The 8px blur the previous pass used is gone — in a dense rail layout it
-     kept text unreadable while it was already on screen, and it costs a paint
-     on every frame of the transition. Fade plus a short lift does the job. */
-  html.js [data-reveal-item] {
-    opacity: 0;
-    transform: translateY(14px);
-    transition:
-      opacity 0.5s var(--ease-out-expo),
-      transform 0.5s var(--ease-out-expo);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-  html.js [data-reveal-item].is-revealed {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  /* Section-level fallback for [data-reveal] blocks with no marked items. */
-  html.js [data-reveal]:not(:has([data-reveal-item])) {
-    opacity: 0;
-    transform: translateY(14px);
-    transition:
-      opacity 0.5s var(--ease-out-expo),
-      transform 0.5s var(--ease-out-expo);
-  }
-  html.js [data-reveal]:not(:has([data-reveal-item])).is-revealed {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html.js [data-reveal-item],
-    html.js [data-reveal]:not(:has([data-reveal-item])) {
-      opacity: 1;
-      transform: none;
-      transition: none;
+    .split > :last-child {
+      grid-column: 5 / -1;
     }
   }
 </style>

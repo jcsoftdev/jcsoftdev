@@ -4,643 +4,240 @@
 @source "../layouts/**/*.astro";
 @source "../pages/**/*.astro";
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Geist @font-face declarations are injected by RootLayout.astro via
-   `?url` imports so that the font file hashes match the <link rel="preload">
-   tags exactly (required for browser preload reuse). See design §3 deviation.
-   ─────────────────────────────────────────────────────────────────────────────
-   Design Tokens — Tailwind v4 CSS-first @theme (ADR-19)
-   Single authoritative block. All values from design §2.
-   ───────────────────────────────────────────────────────────────────────────── */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Schibsted Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  size-adjust: 100%;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 @theme {
-  /* Color — OKLCH. Dark is the default; the light set is below the @theme
-     block, since @theme itself cannot hold a media query. */
-  --color-background: oklch(0.10 0 0);
-  /* Box steps: surface 1.08:1 over the ground, elevated 1.16:1, 1.08:1 over
-     surface. A 1px border (1.4:1 vs surface) and border-strong (2.0:1) carry
-     the edge, so a box reads without any shadow or gradient. */
-  --color-surface: oklch(0.17 0 0);
-  --color-surface-elevated: oklch(0.21 0 0);
-  --color-surface-overlay: oklch(0.25 0 0);
-  --color-border: oklch(0.30 0 0);
-  --color-border-soft: oklch(0.24 0 0);
-  --color-border-strong: oklch(0.39 0 0);
-  --color-text-primary: oklch(0.96 0 0);
-  /* Text steps were raised with the surfaces so they hold the previous
-     ratios on the lighter boxes. Vs background (0.10) / surface-elevated
-     (0.21): secondary ~11.8 / 10.2, muted ~7.7 / 6.6, faint ~5.9 / 5.1. */
-  --color-text-secondary: oklch(0.82 0 0);
-  --color-text-muted: oklch(0.70 0 0);
-  --color-text-faint: oklch(0.63 0 0);
-  --color-accent: oklch(0.70 0.20 249);
-  --color-accent-hover: oklch(0.79 0.20 249);
-  --color-accent-soft: oklch(0.70 0.20 249 / 0.15);
-  --color-accent-muted: oklch(0.70 0.20 249 / 0.50);
-  --color-accent-glow: oklch(0.70 0.20 249 / 0.35);
-  --color-success: oklch(0.74 0.15 155);
-  --color-danger: oklch(0.68 0.20 25);
-  --color-warning: oklch(0.82 0.16 85);
+  --font-sans: "Schibsted Grotesk", "Schibsted Fallback", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Fonts */
-  --font-display: 'Geist', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
-  --font-condensed: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --color-accent: oklch(0.78 0.125 62);
+  --color-board: oklch(0.225 0.038 168);
+  --color-board-raised: oklch(0.275 0.042 168);
+  --color-board-line: oklch(0.42 0.05 168);
+  --color-board-text: oklch(0.965 0.012 165);
+  --color-board-muted: oklch(0.82 0.028 165);
 
-  /* Type scale — fluid clamp(min, preferred, max) */
-  --text-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
-  --text-sm: clamp(0.875rem, 0.84rem + 0.18vw, 0.9375rem);
-  --text-base: clamp(1rem, 0.96rem + 0.20vw, 1.0625rem);
-  --text-lg: clamp(1.125rem, 1.07rem + 0.30vw, 1.25rem);
-  --text-xl: clamp(1.25rem, 1.18rem + 0.40vw, 1.5rem);
-  --text-2xl: clamp(1.5rem, 1.39rem + 0.55vw, 1.875rem);
-  --text-3xl: clamp(1.875rem, 1.71rem + 0.85vw, 2.5rem);
-  --text-4xl: clamp(2.25rem, 1.99rem + 1.30vw, 3.25rem);
-  --text-5xl: clamp(3rem, 2.55rem + 2.25vw, 4.5rem);
-  --text-6xl: clamp(3.75rem, 3.10rem + 3.25vw, 6rem);
-  --text-7xl: clamp(4.5rem, 3.60rem + 4.50vw, 7.5rem);
-  --text-8xl: clamp(6rem, 4.60rem + 7.00vw, 10rem);
-  --text-9xl: clamp(8rem, 5.80rem + 11.0vw, 14rem);
+  --color-background: oklch(0.985 0.004 165);
+  --color-surface: oklch(0.953 0.009 165);
+  --color-border: oklch(0.875 0.014 165);
+  --color-border-strong: oklch(0.62 0.03 166);
+  --color-text-primary: oklch(0.235 0.03 168);
+  --color-text-secondary: oklch(0.385 0.026 168);
+  --color-text-muted: oklch(0.475 0.022 168);
+  --color-link: oklch(0.43 0.095 164);
+  --color-trace: oklch(0.56 0.135 50);
+  --color-danger: oklch(0.52 0.19 25);
 
-  /* Line-height + tracking helpers */
-  --leading-tight: 1.05;
-  --leading-snug: 1.2;
-  --leading-normal: 1.5;
-  --leading-relaxed: 1.65;
-  --tracking-tight: -0.02em;
-  --tracking-tighter: -0.035em;
-  --tracking-wide: 0.01em;
-  --tracking-mono: -0.01em;
+  --text-small: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lead: clamp(1.1875rem, 1.12rem + 0.3vw, 1.375rem);
+  --text-title: clamp(1.5rem, 1.32rem + 0.8vw, 2rem);
+  --text-section: clamp(2rem, 1.6rem + 1.7vw, 3rem);
+  --text-display: clamp(2.5rem, 1.55rem + 3.7vw, 4.75rem);
 
-  /* Spacing — rem-based, multiples of 0.25rem (4px) + semantic stops */
-  --spacing-1: 0.25rem;
-  --spacing-2: 0.5rem;
-  --spacing-3: 0.75rem;
-  --spacing-4: 1rem;
-  --spacing-5: 1.25rem;
-  --spacing-6: 1.5rem;
-  --spacing-8: 2rem;
-  --spacing-10: 2.5rem;
-  --spacing-12: 3rem;
-  --spacing-16: 4rem;
-  --spacing-20: 5rem;
-  --spacing-24: 6rem;
-  --spacing-32: 8rem;
-  --spacing-40: 10rem;
-  --spacing-48: 12rem;
-  --spacing-64: 16rem;
-  --spacing-128: 32rem;
-  --section-y: clamp(5rem, 4rem + 5vw, 8rem);
-  --reading-column: 65ch;
-
-  /* Container */
-  --container-max: 1280px;
-  --container-px: clamp(1rem, 0.75rem + 1.25vw, 2rem);
-
-  /* Sticky header height — used to make hero sections fit (100svh - header). */
-  --header-height: 64px;
-
-  /* Radius */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 2rem;
-  --radius-full: 9999px;
-
-  /* Shadows — dark-mode-aware, low-alpha + inset highlight */
-  --shadow-xs: 0 1px 2px 0 oklch(0 0 0 / 0.40);
-  --shadow-sm: 0 1px 3px 0 oklch(0 0 0 / 0.45), 0 1px 2px -1px oklch(0 0 0 / 0.40);
-  --shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.50), 0 2px 4px -2px oklch(0 0 0 / 0.45);
-  --shadow-lg: 0 10px 15px -3px oklch(0 0 0 / 0.55), 0 4px 6px -4px oklch(0 0 0 / 0.50);
-  --shadow-xl: 0 20px 25px -5px oklch(0 0 0 / 0.60), 0 8px 10px -6px oklch(0 0 0 / 0.55);
-  --shadow-inset-hi: inset 0 1px 0 0 oklch(1 0 0 / 0.06);
-  --shadow-card: var(--shadow-md), var(--shadow-inset-hi);
-  --shadow-card-hover: var(--shadow-lg), var(--shadow-inset-hi);
-  --shadow-glow-accent: 0 0 0 1px var(--color-accent-muted), 0 0 32px var(--color-accent-glow);
-
-  /* Motion */
-  --duration-instant: 80ms;
-  --duration-fast: 150ms;
-  --duration-base: 300ms;
-  --duration-slow: 600ms;
-  --duration-slower: 1000ms;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-expo: cubic-bezier(0.87, 0, 0.13, 1);
-  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* Shared reveal curve: heading masks, row staggers, timeline draw. */
-  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Z-index */
-  --z-base: 0;
-  --z-orbs: 1;
-  --z-content: 10;
-  --z-header: 50;
-  --z-modal: 100;
-
-  /* Backdrop */
-  --backdrop-blur: 16px;
-  --backdrop-bg: oklch(0.10 0 0 / 0.65);
 }
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Layout tokens — mobile first
-   ─────────────────────────────────────────────────────────────────────────────
-   These live outside @theme because they need media queries, which @theme
-   cannot hold (same reason as the light palette below).
-
-   --rail-w is 0 by default. The side rail only exists once there is room for a
-   fixed column AND a usable reading measure beside it; below that width the
-   navigation is a top bar and a bottom action bar, so the document has no
-   inset. Every consumer reads this variable — the rail's own width, the body
-   inset and the scroll-progress bar — so the number exists in exactly one
-   place.
-
-   --gutter and --section-py are fluid rather than stepped: the main column's
-   width varies continuously with the viewport once the rail appears, so
-   breakpoint jumps in the padding read as stutters.
-   ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --rail-w: 0rem;
-  --gutter: clamp(1.25rem, 0.95rem + 1.5vw, 2.75rem);
-  --section-py: clamp(3rem, 2.2rem + 3vw, 5rem);
-  /* Height of the mobile top bar. Also the scroll-margin for anchored
-     sections, so a deep link never lands under it. */
-  --header-height: 4rem;
+  color-scheme: light dark;
+  --shell: 74rem;
+  --header-height: 4.75rem;
+  --measure: 66ch;
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 3.5rem);
+  --section-space: clamp(4.5rem, 3rem + 6vw, 8.5rem);
+  --duration-fast: 150ms;
 }
 
-@media (min-width: 64rem) {
+@media (prefers-color-scheme: dark) {
   :root {
-    /* Fluid so a 1024px laptop does not give the rail the same 280px it gives
-       a 2560px display — at that width the fixed rail left a 300px reading
-       column, narrower than the measure the type is set for. */
-    --rail-w: clamp(15rem, 19vw, 17.5rem);
-    --header-height: 0rem;
-  }
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Base layer — body defaults, selection, focus, scrollbar, fade-in (REQ-TOKEN-7)
-   ───────────────────────────────────────────────────────────────────────────── */
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Light palette
-   ─────────────────────────────────────────────────────────────────────────────
-   Only the VALUES change — every component already reads through
-   var(--color-*), so nothing here touches a component.
-
-   Scope, stated honestly: this covers the document surfaces (blog, /resume,
-   cards, text, borders). The hero section stays dark on purpose — it is a black
-   canvas behind a WebGL planet, and HeroIsland hardcodes its scrim and text
-   shadows as literal oklch values rather than reading tokens. Those are the
-   remaining blocker to a fully themed hero, and a dark hero above a light page
-   is a deliberate composition, not an oversight.
-
-   Contrast checked against --color-background (oklch 0.99):
-     text-primary   0.20  → ~17.6:1   (AAA)
-     text-secondary 0.36  → ~10.6:1   (AAA)
-     text-muted     0.44  →  ~7.5:1   (AAA)
-     text-faint     0.50  →  ~5.8:1   (AA; ~5.2:1 on --color-surface)
-     accent         0.48  →  ~6.4:1   (AA for body text and controls)
-   The accent darkens from 0.70 to 0.48 because the dark-mode blue lands at
-   ~2.4:1 on white — unreadable, and it is used for links.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --color-background: oklch(0.99 0.002 250);
-    --color-surface: oklch(0.95 0.004 250);
-    --color-surface-elevated: oklch(1 0 0);
-    --color-surface-overlay: oklch(1 0 0);
-    --color-border: oklch(0.82 0.006 250);
-    --color-border-soft: oklch(0.90 0.005 250);
-    --color-border-strong: oklch(0.68 0.01 250);
-    --color-text-primary: oklch(0.20 0.01 250);
-    --color-text-secondary: oklch(0.36 0.01 250);
-    --color-text-muted: oklch(0.44 0.01 250);
-    --color-text-faint: oklch(0.50 0.01 250);
-    --color-accent: oklch(0.48 0.19 249);
-    --color-accent-hover: oklch(0.40 0.19 249);
-    --color-accent-soft: oklch(0.48 0.19 249 / 0.10);
-    --color-accent-muted: oklch(0.48 0.19 249 / 0.45);
-    --color-accent-glow: oklch(0.48 0.19 249 / 0.22);
-    --color-success: oklch(0.52 0.14 155);
-    --color-danger: oklch(0.52 0.20 25);
-    --color-warning: oklch(0.58 0.14 85);
+    --color-background: oklch(0.175 0.02 168);
+    --color-surface: oklch(0.22 0.026 168);
+    --color-border: oklch(0.32 0.03 168);
+    --color-border-strong: oklch(0.56 0.035 168);
+    --color-text-primary: oklch(0.955 0.01 165);
+    --color-text-secondary: oklch(0.845 0.018 165);
+    --color-text-muted: oklch(0.735 0.022 165);
+    --color-link: oklch(0.82 0.105 66);
+    --color-trace: oklch(0.78 0.125 62);
+    --color-danger: oklch(0.74 0.15 25);
   }
 }
 
 @layer base {
   html {
-    /* Tells the UA to render form controls, scrollbars and the canvas ground
-       in the matching scheme — without it a light page keeps dark scrollbars. */
-    color-scheme: dark light;
-
-    scroll-behavior: auto; /* Lenis takes over on fine-pointer */
+    scroll-padding-top: 1.5rem;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     background: var(--color-background);
-    color: var(--color-text-primary);
+    color: var(--color-text-secondary);
     font-family: var(--font-sans);
-    font-feature-settings: 'ss01', 'cv11';
+    font-size: var(--text-body);
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    animation: dsi-body-fade-in 320ms var(--ease-out-expo) both;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-text-primary);
+    font-weight: 650;
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  strong {
+    color: var(--color-text-primary);
+    font-weight: 600;
   }
 
   ::selection {
-    background: var(--color-accent-soft);
-    color: var(--color-text-primary);
+    background: var(--color-accent);
+    color: var(--color-board);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-link);
     outline-offset: 3px;
-    border-radius: var(--radius-xs);
-  }
-
-  ::-webkit-scrollbar {
-    width: 10px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: var(--color-background);
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-border);
-    border-radius: var(--radius-full);
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-border-strong);
-  }
-
-  @keyframes dsi-body-fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    body {
-      animation: none;
-    }
-  }
-
-  /* Phase 4 carryover — ambient orb drift (used by HeroIsland + PortfolioHeroIsland) */
-  @keyframes dsi-orb-drift {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-    50% {
-      transform: translate3d(2%, -3%, 0) scale(1.05);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    @keyframes dsi-orb-drift {
-      0%,
-      100% {
-        transform: none;
-      }
-    }
+    border-radius: 2px;
   }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Hero entrance
-   ─────────────────────────────────────────────────────────────────────────────
-   Deliberately CSS, not GSAP. The hero island is client:idle behind a ~720KB
-   Three.js chunk; a JS-driven entrance that starts by setting opacity: 0 leaves
-   the headline blank for as long as hydration takes, and forever if the island
-   fails to load. `both` fill means the from-state only applies once the
-   animation is actually running — with animations disabled the copy is simply
-   visible.
-   ───────────────────────────────────────────────────────────────────────────── */
-
 @layer components {
-  [data-hero-reveal] {
-    animation: dsi-hero-in 0.6s var(--ease-out-expo) both;
-    animation-delay: calc(var(--hero-i, 0) * 70ms + 100ms);
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: calc(var(--shell) + 2 * var(--gutter));
+    padding-inline: var(--gutter);
   }
 
-  @keyframes dsi-hero-in {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .on-board {
+    --color-link: var(--color-accent);
+    --color-trace: var(--color-accent);
+    --color-text-primary: var(--color-board-text);
+    --color-text-secondary: var(--color-board-muted);
+    --color-text-muted: var(--color-board-muted);
+    --color-border: var(--color-board-line);
+    --color-border-strong: var(--color-board-line);
+    background: var(--color-board);
+    color: var(--color-text-secondary);
   }
 
-  /* Per-character signature entrance. --glitch-x needs @property to be
-     interpolable at all; without registration it would jump straight to 0 and
-     the chromatic convergence would never be seen. */
-  [data-sig-char] {
-    animation:
-      dsi-sig-in 0.65s var(--ease-out-expo) both,
-      dsi-sig-converge 1.13s var(--ease-out-quart) both;
-    animation-delay: calc(var(--sig-i, 0) * 45ms + var(--sig-delay, 0.1s));
-  }
-
-  @keyframes dsi-sig-in {
-    from {
-      opacity: 0;
-      transform: translateY(28px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes dsi-sig-converge {
-    from {
-      --glitch-x: 16px;
-    }
-    to {
-      --glitch-x: 0px;
-    }
-  }
-
-  /* The underline draws itself after the signature finishes (~1.9s).
-     280 is the path's viewBox length with headroom — exact length is not
-     needed, only a value at least as long as the stroke. */
-  [data-hero-sig-path] {
-    stroke-dasharray: 300;
-    stroke-dashoffset: 300;
-    animation: dsi-hero-underline 0.8s var(--ease-out-expo) 1.9s forwards;
-  }
-
-  @keyframes dsi-hero-underline {
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-hero-reveal],
-    [data-sig-char] {
-      animation: none;
-    }
-
-    [data-hero-sig-path] {
-      stroke-dashoffset: 0;
-      animation: none;
-    }
-  }
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Display typography + rhythm
-   ─────────────────────────────────────────────────────────────────────────────
-   Section headings, the stats readout and the marquee share one condensed
-   all-caps face. Anything explanatory stays in Geist.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-@layer components {
-  .display-heading {
-    font-family: var(--font-condensed);
-    font-weight: 400;
-    font-size: clamp(2.75rem, 2rem + 3.6vw, 5.5rem);
-    line-height: 1;
+  .section-title {
+    font-size: var(--text-section);
+    line-height: 1.05;
     letter-spacing: -0.025em;
-    text-transform: uppercase;
+  }
+
+  .text-link {
+    color: var(--color-link);
+    font-weight: 550;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--duration-fast);
+  }
+
+  .text-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 1.375rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: var(--color-text-primary);
+    color: var(--color-background);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color var(--duration-fast);
+  }
+
+  .button:hover {
+    background: var(--color-link);
+  }
+
+  .on-board .button {
+    background: var(--color-accent);
+    color: var(--color-board);
+  }
+
+  .on-board .button:hover {
+    background: var(--color-board-text);
+  }
+
+  .button--quiet,
+  .on-board .button--quiet {
+    border-color: var(--color-border-strong);
+    background: transparent;
     color: var(--color-text-primary);
   }
 
-  .display-numeral {
-    font-family: var(--font-condensed);
-    font-weight: 400;
-    font-size: clamp(2.25rem, 1.8rem + 1.6vw, 3.25rem);
-    line-height: 1;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
+  .button--quiet:hover,
+  .on-board .button--quiet:hover {
+    border-color: currentColor;
+    background: transparent;
+    color: var(--color-link);
   }
 
-  /* Eyebrow: ( LABEL ) — tiny, widely tracked, dim. */
-  .eyebrow-label {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.4em;
-    color: var(--color-text-faint);
+  .disclosure > summary {
+    width: fit-content;
+    cursor: pointer;
+    list-style: none;
   }
 
-  .eyebrow-label::before {
-    content: "( ";
+  .disclosure > summary::-webkit-details-marker {
+    display: none;
   }
 
-  .eyebrow-label::after {
-    content: " )";
+  .rich-list ul {
+    display: grid;
+    gap: 0.5rem;
+    max-width: var(--measure);
+    padding-left: 1.125rem;
+    list-style: disc;
   }
 
-  /* Marquee band. The track holds two identical groups; translating by -50%
-     lands the second group exactly where the first started, so the loop has
-     no seam. */
-  .marquee {
-    overflow: hidden;
-    border-block: 1px solid var(--color-border);
-    padding-block: 1rem;
-  }
-
-  .marquee__track {
-    display: flex;
-    width: max-content;
-    animation: dsi-marquee 32s linear infinite;
-  }
-
-  .marquee__group {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-  }
-
-  .marquee__word {
-    margin-inline: 1.5rem;
-    font-family: var(--font-condensed);
-    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.5rem);
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: transparent;
-    -webkit-text-stroke: 1px var(--color-border-strong);
-  }
-
-  .marquee__sep {
-    font-family: var(--font-condensed);
-    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.5rem);
-    line-height: 1.1;
-    color: var(--color-border-strong);
-  }
-
-  .marquee:hover .marquee__track,
-  .marquee:focus-within .marquee__track {
-    animation-play-state: paused;
-  }
-
-  @keyframes dsi-marquee {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .marquee__track {
-      animation: none;
-    }
-  }
-
-  /* Per-letter heading reveal. Final state is the default; the hidden start
-     state only exists once the page has marked JS as available, and the
-     parent reveal observer adds .is-revealed to release it. */
-  .letter-reveal__word {
-    display: inline-block;
-    white-space: nowrap;
-  }
-
-  .letter-reveal__mask {
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: top;
-  }
-
-  .letter-reveal__char {
-    display: inline-block;
-  }
-
-  html.js .letter-reveal:not(.is-revealed) .letter-reveal__char {
-    transform: translateY(115%);
-    opacity: 0;
-  }
-
-  html.js .letter-reveal.is-revealed .letter-reveal__char {
-    transition:
-      transform 0.75s var(--ease-reveal),
-      opacity 0.75s var(--ease-reveal);
-    transition-delay: calc(var(--ch-i, 0) * 28ms + 120ms);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html.js .letter-reveal:not(.is-revealed) .letter-reveal__char {
-      transform: none;
-      opacity: 1;
-    }
-
-    html.js .letter-reveal.is-revealed .letter-reveal__char {
-      transition: none;
-    }
+  .rich-list li::marker {
+    color: var(--color-trace);
   }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Row stagger + experience timeline
-   ─────────────────────────────────────────────────────────────────────────────
-   Islands hydrate after the page's section observer has already fired, so their
-   rows cannot rely on it. useStaggerReveal() marks each [data-stagger] row with
-   data-in as it scrolls in. Hidden states exist only under html.js and
-   no-preference motion; without either, the final state is the default.
-   ───────────────────────────────────────────────────────────────────────────── */
-@layer components {
-  /* A heading that masks its own letters must not also fade as a block. */
-  html.js .letter-reveal[data-reveal-item] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  .tl-line {
-    position: absolute;
-    inset-block: 0;
-    left: 5px;
-    width: 1px;
-    background: var(--color-border-strong);
-  }
-
-  .tl-dot {
-    position: absolute;
-    left: -23px;
-    top: 1.9rem;
-    width: 9px;
-    height: 9px;
-    border-radius: 9999px;
-    border: 1px solid var(--color-accent);
-    background-color: var(--color-accent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    html.js [data-stagger] {
-      transition:
-        opacity 0.6s var(--ease-reveal),
-        transform 0.6s var(--ease-reveal);
-      transition-delay: var(--stagger-delay, 0ms);
-    }
-
-    html.js [data-stagger]:not([data-in]) {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-
-    html.js .tl-line {
-      transform: scaleY(0);
-      transform-origin: top;
-      transition: transform 0.9s var(--ease-reveal);
-    }
-
-    html.js [data-in] > .tl-line {
-      transform: scaleY(1);
-    }
-
-    html.js .tl-dot {
-      transition:
-        background-color 0.45s var(--ease-reveal),
-        border-color 0.45s var(--ease-reveal);
-      transition-delay: var(--stagger-delay, 0ms);
-    }
-
-    html.js [data-stagger]:not([data-in]) .tl-dot {
-      background-color: var(--color-background);
-      border-color: var(--color-border-strong);
-    }
-  }
-}
-
-/* Registered so the chromatic-aberration offset can be interpolated by the
-   signature's convergence keyframes. An unregistered custom property is not
-   animatable — it would snap to the end value on the first frame. */
-@property --glitch-x {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Print
-   The site had no print rules at all, so every page printed with the rail, the
-   mobile bar, the sticky contact bar and the footer baked into the paper. Any
-   page can be printed; none of that chrome belongs on it.
-   Marked with data-site-chrome rather than matched by tag, because the rail
-   renders as <aside> plus two <div>s and the selector would have to know that.
-   ───────────────────────────────────────────────────────────────────────────── */
 @media print {
   [data-site-chrome],
-  #scroll-progress,
-  [data-cursor-orb],
   canvas,
   .no-print {
     display: none !important;
@@ -650,10 +247,5 @@
   body {
     background: #fff !important;
     color: #111 !important;
-  }
-
-  /* The rail is gone, so the gutter it reserved must go with it. */
-  body {
-    --rail-w: 0px;
   }
 }

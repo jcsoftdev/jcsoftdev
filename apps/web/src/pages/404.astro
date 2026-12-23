@@ -1,23 +1,6 @@
 ---
-/**
- * 404 page — Phase 7.3
- *
- * Astro routes unmatched requests to this page automatically.
- * Uses the Hero composition language: 2 orbs + noise + display "404"
- * + "page not found" subtitle + back-to-home CTA.
- *
- * Components: OrbBackground, NoiseTexture, Heading, Mono, Text, Button
- * All from Phase 2 atomic design system.
- *
- * Prerendered (static) — no server data needed.
- */
+import OpenCircuit from "../components/figures/OpenCircuit.astro";
 import RootLayout from "../layouts/RootLayout.astro";
-import Button from "../components/ui/Button.astro";
-import Heading from "../components/ui/Heading.astro";
-import Mono from "../components/ui/Mono.astro";
-import NoiseTexture from "../components/ui/NoiseTexture.astro";
-import OrbBackground from "../components/ui/OrbBackground.astro";
-import Text from "../components/ui/Text.astro";
 
 export const prerender = true;
 ---
@@ -27,41 +10,43 @@ export const prerender = true;
   description="The page you're looking for doesn't exist."
   noindex={true}
 >
-  <main
-    style="min-height: 100svh; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;"
-  >
-    {/* Decorative orbs — same Hero composition language */}
-    <OrbBackground position="top-right" />
-    <OrbBackground position="bottom-left" />
-
-    {/* Noise overlay */}
-    <NoiseTexture />
-
-    {/* Content */}
-    <div
-      style="position: relative; z-index: var(--z-content); text-align: center; padding-inline: var(--container-px); max-width: 600px;"
-    >
-      <Heading
-        level={1}
-        variant="display"
-        style="font-size: var(--text-9xl); line-height: 1;"
-      >
-        404
-      </Heading>
-
-      <p style="margin-top: var(--spacing-4);">
-        <Mono accent>page not found</Mono>
-      </p>
-
-      <p style="margin-top: var(--spacing-6);">
-        <Text variant="muted">
-          The page you're looking for doesn't exist or has been moved.
-        </Text>
-      </p>
-
-      <div style="margin-top: var(--spacing-10);">
-        <Button href="/" variant="primary" size="lg"> Back to Home </Button>
-      </div>
+  <main class="shell not-found">
+    <OpenCircuit />
+    <h1>404: page not found</h1>
+    <p>
+      Nothing is connected to this address. The page may have moved, or the link
+      may be wrong.
+    </p>
+    <div class="not-found__actions">
+      <a class="button" href="/">Go to the home page</a>
+      <a class="button button--quiet" href="/blog">Read the notes</a>
     </div>
   </main>
 </RootLayout>
+
+<style>
+  .not-found {
+    padding-block: clamp(2rem, 1rem + 5vw, 5rem) var(--section-space);
+  }
+
+  h1 {
+    margin-top: 3rem;
+    font-size: var(--text-section);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  p {
+    max-width: 44ch;
+    margin-top: 1rem;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+</style>

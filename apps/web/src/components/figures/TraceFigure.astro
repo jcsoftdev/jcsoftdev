@@ -1,0 +1,89 @@
+---
+interface Props {
+  caption: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="trace-figure" data-reveal-item>
+  <slot />
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style is:global>
+  .trace-figure {
+    margin: 0;
+  }
+
+  .trace-figure figcaption {
+    margin-top: 1rem;
+    max-width: var(--measure);
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+    line-height: 1.5;
+  }
+
+  .trace-figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .trace-figure .trace {
+    fill: none;
+    stroke: var(--color-trace);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .trace-figure :is(.trace-bed, .trace--minor) {
+    fill: none;
+    stroke: var(--color-border-strong);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .trace-figure .pad {
+    fill: var(--color-background);
+    stroke: var(--color-trace);
+    stroke-width: 3;
+  }
+
+  .trace-figure .pad--minor {
+    stroke: var(--color-border-strong);
+    stroke-width: 2;
+  }
+
+  .trace-figure .label {
+    fill: var(--color-text-primary);
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .trace-figure .note {
+    fill: var(--color-text-muted);
+    font-size: 15.5px;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .trace-figure .trace {
+        stroke-dasharray: 1;
+        animation: trace-draw linear both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 42%;
+      }
+
+      @keyframes trace-draw {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+    }
+  }
+</style>

@@ -1,0 +1,139 @@
+---
+import TraceFigure from "./TraceFigure.astro";
+
+const BEFORE_SECONDS = 30;
+const AFTER_SECONDS = 7;
+const TICK_SECONDS = 5;
+
+const shareOfBefore = (seconds: number) =>
+  `${((seconds / BEFORE_SECONDS) * 100).toFixed(2)}%`;
+const ticks = Array.from(
+  { length: BEFORE_SECONDS / TICK_SECONDS + 1 },
+  (_, position) => position * TICK_SECONDS,
+);
+const rows = [
+  { label: "Before", seconds: BEFORE_SECONDS, tone: "before" },
+  { label: "With Redis", seconds: AFTER_SECONDS, tone: "after" },
+];
+---
+
+<TraceFigure caption="Response time in seconds, drawn to scale.">
+  <dl class="response">
+    {
+      rows.map(({ label, seconds, tone }) => (
+        <div class:list={["response__row", `response__row--${tone}`]}>
+          <dt>{label}</dt>
+          <dd>
+            {seconds} s
+            <span
+              class="response__line"
+              aria-hidden="true"
+              style={`width: ${shareOfBefore(seconds)}`}
+            />
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  <div class="response__axis" aria-hidden="true">
+    {
+      ticks.map((tick) => (
+        <span style={`left: ${shareOfBefore(tick)}`}>{tick}</span>
+      ))
+    }
+  </div>
+</TraceFigure>
+
+<style>
+  .response {
+    display: grid;
+    gap: 2.25rem;
+    margin: 0;
+  }
+
+  .response dt {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+
+  .response dd {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .response__line {
+    position: relative;
+    display: block;
+    height: 0.375rem;
+    margin-top: 0.75rem;
+    background: var(--color-border-strong);
+  }
+
+  .response__line::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 0.25rem solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-background);
+    transform: translateY(-50%);
+  }
+
+  .response__row--after .response__line {
+    background: var(--color-trace);
+  }
+
+  .response__row--after .response__line::after {
+    border-color: var(--color-trace);
+  }
+
+  .response__axis {
+    position: relative;
+    height: 1.75rem;
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .response__axis span {
+    position: absolute;
+    top: 0;
+    padding-top: 0.5rem;
+    transform: translateX(-50%);
+  }
+
+  .response__axis span::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 0.375rem;
+    border-left: 1px solid var(--color-border-strong);
+  }
+
+  .response__axis span:first-child {
+    transform: none;
+  }
+
+  .response__axis span:first-child::before {
+    left: 0;
+  }
+
+  .response__axis span:last-child {
+    transform: translateX(-100%);
+  }
+
+  .response__axis span:last-child::before {
+    left: 100%;
+  }
+</style>

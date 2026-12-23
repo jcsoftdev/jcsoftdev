@@ -1,0 +1,124 @@
+---
+import TraceFigure from "./TraceFigure.astro";
+
+interface Stage {
+  x: number;
+  y: number;
+  label: string;
+  note?: string;
+}
+
+const DESCRIPTION =
+  "Pipeline: a web page is captured as a snapshot every 30 seconds, change detection compares pixels and HTML, LangGraph on Bedrock writes the insight, and an alert is pushed over SSE. Each tenant has its own PostgreSQL schema.";
+const WIDE_PATH = "M17 60H184L220 96H434L470 132H704L740 168H974L1010 204H1033";
+const TALL_PATH = "M10 21V60L28 78V142L46 160V224L64 242V306L82 324V335";
+const PAD_RADIUS = 7;
+const LABEL_GAP = 15;
+
+const wide: Stage[] = [
+  { x: 10, y: 60, label: "Web page" },
+  { x: 250, y: 96, label: "Snapshot", note: "queued workers" },
+  { x: 500, y: 132, label: "Change detection", note: "pixels and HTML" },
+  { x: 770, y: 168, label: "AI insight", note: "LangGraph on Bedrock" },
+  { x: 1040, y: 204, label: "Alert", note: "pushed over SSE" },
+];
+
+const tall: Stage[] = [
+  { x: 10, y: 14, label: "Web page" },
+  { x: 28, y: 96, label: "Snapshot", note: "every 30 seconds" },
+  { x: 46, y: 178, label: "Change detection", note: "pixels and HTML" },
+  {
+    x: 64,
+    y: 260,
+    label: "AI insight",
+    note: "LangGraph on Bedrock, per tenant",
+  },
+  { x: 82, y: 342, label: "Alert", note: "pushed over SSE" },
+];
+---
+
+<TraceFigure
+  caption="The path of one check, from web page to alert. Every tenant has its own schema."
+>
+  <svg
+    class="pipeline pipeline--wide"
+    viewBox="0 0 1180 310"
+    role="img"
+    aria-label={DESCRIPTION}
+  >
+    <path class="trace-bed" d={WIDE_PATH}></path>
+    <path class="trace" pathLength="1" d={WIDE_PATH}></path>
+    <path class="trace--minor" d="M17 240H210L250 200V103"></path>
+    <path
+      class="trace--minor"
+      d="M770 175V212L730 252V271M770 175V271M770 212L810 252V271"></path>
+    {
+      wide.map(({ x, y, label, note }) => (
+        <>
+          <circle class="pad" cx={x} cy={y} r={PAD_RADIUS} />
+          <text class="label" x={x + LABEL_GAP} y={y - LABEL_GAP}>
+            {label}
+          </text>
+          {note && (
+            <text class="note" x={x + LABEL_GAP} y={y + 2 * LABEL_GAP}>
+              {note}
+            </text>
+          )}
+        </>
+      ))
+    }
+    <circle class="pad pad--minor" cx="10" cy="240" r={PAD_RADIUS}></circle>
+    <text class="label" x="25" y="225">Schedule</text>
+    <text class="note" x="25" y="270">every 30 seconds</text>
+    {
+      [730, 770, 810].map((x) => (
+        <circle class="pad pad--minor" cx={x} cy="278" r={PAD_RADIUS} />
+      ))
+    }
+    <text class="note" x="832" y="283">one PostgreSQL schema per tenant</text>
+  </svg>
+  <svg
+    class="pipeline pipeline--tall"
+    viewBox="0 0 350 380"
+    role="img"
+    aria-label={DESCRIPTION}
+  >
+    <path class="trace-bed" d={TALL_PATH}></path>
+    <path class="trace" pathLength="1" d={TALL_PATH}></path>
+    {
+      tall.map(({ x, y, label, note }) => (
+        <>
+          <circle class="pad" cx={x} cy={y} r={PAD_RADIUS} />
+          <text class="label" x={x + 20} y={y + 6}>
+            {label}
+          </text>
+          {note && (
+            <text class="note" x={x + 20} y={y + 28}>
+              {note}
+            </text>
+          )}
+        </>
+      ))
+    }
+  </svg>
+</TraceFigure>
+
+<style>
+  .pipeline--wide {
+    display: none;
+  }
+
+  .pipeline--tall {
+    max-width: 24rem;
+  }
+
+  @media (min-width: 60rem) {
+    .pipeline--wide {
+      display: block;
+    }
+
+    .pipeline--tall {
+      display: none;
+    }
+  }
+</style>

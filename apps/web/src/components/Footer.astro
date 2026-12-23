@@ -1,55 +1,113 @@
 ---
-/**
- * Footer — one line, not a sitemap.
- *
- * The rail carries navigation, socials and the email at every scroll position,
- * so the old four-column footer was repeating chrome the visitor could already
- * see. What is left is what a rail cannot say: what the site is built with, the
- * copyright, and a way back up.
- */
-const year = new Date().getFullYear();
+import {
+  AUTHOR_EMAIL,
+  AUTHOR_GITHUB,
+  AUTHOR_LINKEDIN,
+  AUTHOR_NAME,
+} from "../lib/seo";
 
-const builtWith = [
-  "Astro 5",
-  "Hono",
-  "Drizzle",
-  "React 19",
-  "Tailwind v4",
-] as const;
+const year = new Date().getFullYear();
+const profiles = [
+  { label: "GitHub", href: AUTHOR_GITHUB },
+  { label: "LinkedIn", href: AUTHOR_LINKEDIN },
+  { label: "RSS", href: "/rss.xml" },
+];
 ---
 
-<footer
-  data-site-chrome
-  class="border-t border-[color:var(--color-border)] bg-[color:var(--color-background)]"
->
-  <div
-    class="mx-auto flex w-full max-w-[75rem] flex-wrap items-center justify-between gap-x-8 gap-y-4 px-[var(--gutter)] py-7"
-  >
-    <p class="font-mono text-xs text-[color:var(--color-text-muted)]">
-      © {year} Juan Carlos Valencia
+<footer data-site-chrome id="contact" class="site-footer on-board">
+  <div class="shell">
+    <h2 class="section-title">Have a problem worth solving?</h2>
+    <p class="site-footer__pitch">
+      If your team needs a senior engineer who ships, mentors and thinks in
+      systems, write to me. I reply within 24 hours on weekdays.
     </p>
-
-    <ul
-      class="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[color:var(--color-text-muted)]"
-    >
-      {
-        builtWith.map((t) => (
-          <li class="rounded-xs border border-[color:var(--color-border)] px-2 py-0.5">
-            {t}
-          </li>
-        ))
-      }
-    </ul>
-
-    <a
-      href="#content"
-      class="group inline-flex items-center gap-2 rounded-sm font-mono text-xs text-[color:var(--color-text-muted)] outline-none transition-colors hover:text-[color:var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)]"
-    >
-      Back to top
-      <span
-        aria-hidden="true"
-        class="transition-transform group-hover:-translate-y-0.5">↑</span
+    <div class="site-footer__contact">
+      <a class="site-footer__email" href={`mailto:${AUTHOR_EMAIL}`}>
+        {AUTHOR_EMAIL}
+      </a>
+      <button
+        type="button"
+        class="button button--quiet"
+        data-copy={AUTHOR_EMAIL}
       >
-    </a>
+        <span data-copy-label aria-live="polite">Copy address</span>
+      </button>
+    </div>
+    <div class="site-footer__base">
+      <ul role="list">
+        {
+          profiles.map(({ label, href }) => (
+            <li>
+              <a class="text-link" href={href}>
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p>
+        © {year}
+        {AUTHOR_NAME}. Built with Astro, Hono, Drizzle, React and Tailwind.
+      </p>
+    </div>
   </div>
 </footer>
+
+<script>
+  import "../scripts/copy-button";
+</script>
+
+<style>
+  .site-footer {
+    padding-block: var(--section-space) 2.5rem;
+  }
+
+  .site-footer__pitch {
+    max-width: 46ch;
+    margin-top: 1.25rem;
+    font-size: var(--text-lead);
+    line-height: 1.5;
+  }
+
+  .site-footer__contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 2rem;
+    margin-top: 2.5rem;
+  }
+
+  .site-footer__email {
+    color: var(--color-accent);
+    font-size: clamp(1.625rem, 1.1rem + 2.4vw, 3rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
+  }
+
+  .site-footer__email:hover {
+    color: var(--color-board-text);
+  }
+
+  [data-copy] {
+    min-width: 8.5rem;
+  }
+
+  .site-footer__base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: clamp(4rem, 3rem + 4vw, 7rem);
+    font-size: var(--text-small);
+  }
+
+  .site-footer__base ul {
+    display: flex;
+    gap: 1.5rem;
+  }
+</style>

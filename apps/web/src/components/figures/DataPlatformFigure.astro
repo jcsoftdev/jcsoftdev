@@ -1,0 +1,77 @@
+---
+import TraceFigure from "./TraceFigure.astro";
+
+const DESCRIPTION =
+  "Banking data goes through FastAPI and pandas into Azure SQL and Databricks. Separately, Go and NestJS services and a report service talk over Service Bus and Kafka.";
+const DATA_PATH = "M10 21V75M10 89V171M10 122L28 140H184L206 162V171";
+const PAD_RADIUS = 7;
+const BUS_LINES = [246, 255, 264];
+const nodes = [
+  { x: 10, y: 14, label: "Banking data" },
+  {
+    x: 10,
+    y: 82,
+    label: "FastAPI and pandas",
+    note: "ingest, validate, load",
+  },
+  { x: 10, y: 178, label: "Azure SQL" },
+  { x: 206, y: 178, label: "Databricks" },
+];
+const services = [
+  { x: 10, y: 326, label: "Services", note: "Go and NestJS" },
+  { x: 206, y: 326, label: "Reports", note: "CSV, Excel, in chunks" },
+];
+---
+
+<TraceFigure
+  caption="Two circuits: the pipelines that load the data, and the services that react to events."
+>
+  <svg
+    class="platform"
+    viewBox="0 0 380 372"
+    role="img"
+    aria-label={DESCRIPTION}
+  >
+    <path class="trace-bed" d={DATA_PATH}></path>
+    <path class="trace" pathLength="1" d={DATA_PATH}></path>
+    {BUS_LINES.map((y) => <path class="trace--minor" d={`M3 ${y}H377`} />)}
+    <path class="trace--minor" d="M10 319V264M206 319V264"></path>
+    <text class="note" x="377" y="232" text-anchor="end"
+      >Service Bus and Kafka</text
+    >
+    {
+      nodes.map(({ x, y, label, note }) => (
+        <>
+          <circle class="pad" cx={x} cy={y} r={PAD_RADIUS} />
+          <text class="label" x={x + 20} y={y + 6}>
+            {label}
+          </text>
+          {note && (
+            <text class="note" x={x + 20} y={y + 28}>
+              {note}
+            </text>
+          )}
+        </>
+      ))
+    }
+    {
+      services.map(({ x, y, label, note }) => (
+        <>
+          <circle class="pad pad--minor" cx={x} cy={y} r={PAD_RADIUS} />
+          <text class="label" x={x + 20} y={y + 6}>
+            {label}
+          </text>
+          <text class="note" x={x + 20} y={y + 28}>
+            {note}
+          </text>
+        </>
+      ))
+    }
+  </svg>
+</TraceFigure>
+
+<style>
+  .platform {
+    max-width: 28rem;
+  }
+</style>

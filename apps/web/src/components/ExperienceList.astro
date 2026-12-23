@@ -1,0 +1,101 @@
+---
+import type { PublicExperience } from "../lib/portfolio-fetch";
+import { projectPeriod } from "../lib/project-period";
+import { roleStack } from "../lib/role-stack";
+import { splitSummary } from "../lib/summary-bullets";
+
+interface Props {
+  experiences: PublicExperience[];
+}
+
+const { experiences } = Astro.props;
+
+const roles = [...experiences]
+  .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+  .map((experience) => ({
+    ...experience,
+    period: projectPeriod(experience.startedAt, experience.endedAt),
+    stack: roleStack(experience.company, experience.role).join(", "),
+    ...splitSummary(experience.summaryHtml),
+  }));
+---
+
+<ol class="roles" role="list">
+  {
+    roles.map((role) => (
+      <li class="role" data-portfolio-experience-card>
+        <p class="role__period">{role.period}</p>
+        <div>
+          <h3>
+            {role.role}, {role.company}
+          </h3>
+          <div class="role__intro" set:html={role.intro} />
+          {role.stack && <p class="role__stack">{role.stack}</p>}
+          {role.bullets.length > 0 && (
+            <details class="disclosure">
+              <summary class="text-link">What I worked on</summary>
+              <div class="rich-list role__bullets">
+                <ul>
+                  {role.bullets.map((bullet) => (
+                    <li set:html={bullet} />
+                  ))}
+                </ul>
+              </div>
+            </details>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .roles {
+    display: grid;
+    gap: 2.75rem;
+  }
+
+  .role {
+    display: grid;
+    gap: 0.25rem 2rem;
+  }
+
+  .role__period {
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .role__intro {
+    max-width: var(--measure);
+    margin-top: 0.375rem;
+  }
+
+  .role__stack {
+    margin-top: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+  }
+
+  .disclosure {
+    margin-top: 0.75rem;
+  }
+
+  .role__bullets {
+    margin-top: 1rem;
+    font-size: var(--text-small);
+  }
+
+  @media (min-width: 48rem) {
+    .role {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+</style>

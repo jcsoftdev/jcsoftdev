@@ -1,0 +1,123 @@
+---
+import type { CaseStudy, FigureId } from "../lib/case-studies";
+import DataPlatformFigure from "./figures/DataPlatformFigure.astro";
+import InsightPipelineFigure from "./figures/InsightPipelineFigure.astro";
+import ResponseTimeFigure from "./figures/ResponseTimeFigure.astro";
+
+interface Props {
+  study: CaseStudy;
+}
+
+const { study } = Astro.props;
+
+const FIGURES: Record<FigureId, typeof InsightPipelineFigure> = {
+  "insight-pipeline": InsightPipelineFigure,
+  "data-platform": DataPlatformFigure,
+  "response-time": ResponseTimeFigure,
+};
+const Figure = FIGURES[study.figure];
+---
+
+<article class:list={["case", `case--${study.figure}`]}>
+  <header class="case__head">
+    <h3>{study.name}</h3>
+    {study.period && <p class="case__period">{study.period}</p>}
+    <p class="case__outcome">{study.outcome}</p>
+  </header>
+  <div class="case__figure"><Figure /></div>
+  <div class="case__body">
+    <p>{study.context}</p>
+    <ul>
+      {study.contributions.map((contribution) => <li>{contribution}</li>)}
+    </ul>
+  </div>
+</article>
+
+<style>
+  .case {
+    display: grid;
+    gap: 2rem clamp(2rem, 5vw, 5rem);
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .case__period {
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .case__outcome {
+    margin-top: 0.875rem;
+    max-width: 26ch;
+    color: var(--color-text-primary);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .case__body p {
+    max-width: var(--measure);
+    color: var(--color-text-primary);
+  }
+
+  .case__body ul {
+    display: grid;
+    gap: 0.625rem;
+    max-width: var(--measure);
+    margin-top: 1rem;
+  }
+
+  @media (min-width: 60rem) {
+    .case {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .case--insight-pipeline {
+      row-gap: 4rem;
+    }
+
+    .case--insight-pipeline .case__head {
+      grid-column: 1 / span 6;
+    }
+
+    .case--insight-pipeline .case__body {
+      grid-column: 7 / -1;
+      grid-row: 1;
+    }
+
+    .case--insight-pipeline .case__figure {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .case--data-platform,
+    .case--response-time {
+      grid-template-rows: auto 1fr;
+    }
+
+    .case--data-platform .case__figure {
+      grid-column: 1 / span 5;
+      grid-row: 1 / span 2;
+    }
+
+    .case--data-platform :is(.case__head, .case__body) {
+      grid-column: 7 / -1;
+    }
+
+    .case--response-time :is(.case__head, .case__body) {
+      grid-column: 1 / span 5;
+    }
+
+    .case--response-time .case__figure {
+      grid-column: 7 / -1;
+      grid-row: 1 / span 2;
+    }
+  }
+</style>

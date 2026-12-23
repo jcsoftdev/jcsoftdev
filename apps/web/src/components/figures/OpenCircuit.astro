@@ -1,0 +1,25 @@
+<svg class="open-circuit" viewBox="0 0 640 120" aria-hidden="true">
+  <path d="M7 24H180L228 72H292"></path>
+  <circle cx="299" cy="72" r="7"></circle>
+  <circle cx="357" cy="72" r="7"></circle>
+  <path class="dead" d="M364 72H460L492 40H640"></path>
+</svg>
+
+<style>
+  .open-circuit {
+    width: 100%;
+    max-width: 40rem;
+    fill: none;
+    stroke: var(--color-trace);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .dead {
+    stroke: var(--color-border-strong);
+  }
+
+  circle + circle {
+    stroke: var(--color-border-strong);
+  }
+</style>
