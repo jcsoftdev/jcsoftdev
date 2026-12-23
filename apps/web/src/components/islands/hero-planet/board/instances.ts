@@ -1,6 +1,6 @@
 import { createRandom } from './random';
 import { straightRuns } from './router';
-import type { Board, ChipKind, Pin, Side } from './types';
+import type { Board, Chip, ChipKind, Pin, Side } from './types';
 
 export const TRACE_STRIDE = 7;
 export const PART_STRIDE = 7;
@@ -38,6 +38,7 @@ const PAD_TOWARD_CHIP: Record<Side, readonly [number, number]> = {
 export interface BoardInstances {
   traces: Float32Array<ArrayBuffer>;
   parts: Float32Array<ArrayBuffer>;
+  chips: readonly Chip[];
 }
 
 export function netCode(bus: number, lane: number): number {

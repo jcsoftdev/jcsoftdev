@@ -1,5 +1,7 @@
 import { BOARD_SIZE } from '../board/board';
+import { SATELLITE_SCALE } from '../satellite/orbit';
 import { ALONG_STEPS_PER_CELL, DISTANCE_RANGE } from './atlas-shaders';
+import { OPTICS } from './optics';
 import type { ProgramSource } from './program';
 
 export const PLANET_UNIFORMS = [
@@ -13,6 +15,7 @@ export const PLANET_UNIFORMS = [
   'uTime',
   'uWake',
   'uBrightness',
+  'uSatellite',
 ] as const;
 
 export const PLANET_PROGRAM: ProgramSource = {
@@ -35,13 +38,13 @@ uniform vec3 uAccent;
 uniform float uTime;
 uniform float uWake;
 uniform float uBrightness;
+uniform vec3 uSatellite;
 out vec4 outColor;
-
+${OPTICS}
 const float PI = 3.14159265;
 const float CELLS = ${BOARD_SIZE.toFixed(1)};
 const float RANGE = ${DISTANCE_RANGE.toFixed(1)};
-const float CAMERA = 4.2;
-const float CHIP_HEIGHT = 0.9;
+const float CHIP_HEIGHT = 1.5;
 const float BEVEL = 0.3;
 const float TRACE_HEIGHT = 0.12;
 const float RELIEF_STEP = 0.18;
@@ -49,6 +52,7 @@ const float PACKET_SPACING = 38.0;
 const float PACKET_SPEED = 7.0;
 const float CLUSTER_LOD = 5.0;
 const float WINDOWS_PER_CELL = 2.0;
+const float SATELLITE_SHADOW = ${(SATELLITE_SCALE * 0.9).toFixed(4)};
 
 const vec3 MASK = vec3(0.005, 0.006, 0.008);
 const vec3 POUR = vec3(0.013, 0.015, 0.019);
@@ -72,6 +76,13 @@ float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
+}
+
+float satelliteShade(vec3 n) {
+  vec3 toSatellite = uSatellite - n;
+  float along = dot(toSatellite, uLight);
+  float miss = length(toSatellite - uLight * along);
+  return 1.0 - 0.75 * step(0.0, along) * smoothstep(SATELLITE_SHADOW * 1.5, SATELLITE_SHADOW * 0.3, miss);
 }
 
 int dominantAxis(vec3 q) {
@@ -149,7 +160,7 @@ vec3 windows(Patch p, float finish, float inside, float activity) {
   float awake = max(activity, 0.25 + 0.35 * hash(vec2(chipSeed, 5.0)));
   float breathing = 0.7 + 0.3 * sin(uTime * mix(0.2, 0.8, blockSeed) + seed * 40.0);
   float lit = smoothstep(blockSeed - 0.25, blockSeed + 0.35, awake) * (0.12 + seed * seed) * breathing;
-  float glow = mix(0.16 * awake, pane * street.x * street.y * lit, detail) * inside * uWake;
+  float glow = mix(0.05 * awake, pane * street.x * street.y * lit, detail) * inside * uWake;
   return mix(uAccent, vec3(1.0), 0.12 + 0.7 * step(0.86, seed) * detail) * glow;
 }
 
@@ -203,7 +214,7 @@ vec3 surface(vec3 n, vec3 view, vec3 q, vec3 qdx, vec3 qdy) {
   float metal = max(max(trace, pad), via * (1.0 - drill));
 
   float day = smoothstep(-0.02, 0.10, elevation);
-  float shadow = chipShadow(p, lightCell, elevation, chip);
+  float shadow = chipShadow(p, lightCell, elevation, chip) * satelliteShade(n);
   float diffuse = max(dot(bumped, light), 0.0) * day * shadow;
   vec3 halfway = normalize(light + eye);
   float facing = max(dot(bumped, halfway), 0.0);
@@ -222,7 +233,8 @@ vec3 surface(vec3 n, vec3 view, vec3 q, vec3 qdx, vec3 qdy) {
   emission += uAccent * core * (0.02 + activity * 0.34) * night;
   emission += uAccent * cluster * cluster * activity * 0.45 * night * (1.0 - 0.75 * chip);
   emission += (hot * core * 3.6 + uAccent * halo * 1.1) * packet * mix(0.35, 1.0, night);
-  emission += windows(p, parts.a, lid, activity) * mix(0.2, 5.0, night);
+  emission += windows(p, parts.a, lid, activity) * mix(0.2, 5.0, night)
+    * smoothstep(0.02, 0.3, dot(n, view));
 
   return lit + emission;
 }
@@ -230,8 +242,7 @@ vec3 surface(vec3 n, vec3 view, vec3 q, vec3 qdx, vec3 qdy) {
 void main() {
   vec2 disc = (gl_FragCoord.xy - uCenter) / uRadius;
   float r = length(disc);
-  float tangent = 1.0 / sqrt(CAMERA * CAMERA - 1.0);
-  vec3 ray = normalize(vec3(disc * tangent, -1.0));
+  vec3 ray = rayThrough(disc);
   vec3 origin = vec3(0.0, 0.0, CAMERA);
   float approach = -dot(origin, ray);
   float reach = 1.0 - (CAMERA * CAMERA - approach * approach);
@@ -255,7 +266,7 @@ void main() {
   vec3 air = uAccent * halo * (0.04 + sunward * 0.96);
 
   vec3 composed = mix(air, color, cover) * uBrightness;
-  vec3 mapped = pow(1.0 - exp(-composed * 1.35), vec3(1.0 / 2.2));
+  vec3 mapped = develop(composed);
   mapped += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   float alpha = max(cover, max(mapped.r, max(mapped.g, mapped.b)));
   outColor = vec4(clamp(mapped, 0.0, alpha), alpha);

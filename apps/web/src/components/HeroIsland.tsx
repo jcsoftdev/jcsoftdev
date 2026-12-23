@@ -16,9 +16,7 @@ export default function HeroIsland() {
 
   return (
     <Suspense fallback={null}>
-      <div className="hero-planet" aria-hidden="true">
-        <HeroMesh />
-      </div>
+      <HeroMesh />
     </Suspense>
   );
 }

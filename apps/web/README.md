@@ -36,7 +36,8 @@ Site starts on `http://localhost:4321`.
 | Island | Directive | Description |
 |---|---|---|
 | `HeroIsland.tsx` | `client:media` | Decides whether the device gets the planet (`webgl-gate`) and mounts it once the page has loaded and is idle |
-| `HeroMesh.tsx` | lazy import | Circuit planet drawn by a single WebGL2 shader (about 12 KB gzip), in its own chunk |
+| `HeroMesh.tsx` | lazy import | The living circuit planet in raw WebGL2 (planet, inhabitants and satellite), in its own chunk |
+| `PlanetStory.tsx` | with `HeroMesh.tsx` | Tells the planet's story and lets the visitor send a signal or pause it |
 
 The hero copy is static HTML in `Hero.astro`. Devices that skip the planet keep the drawn traces of `HeroTraces.astro`.
 

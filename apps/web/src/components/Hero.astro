@@ -4,10 +4,6 @@ import HeroTraces from "./figures/HeroTraces.astro";
 ---
 
 <section class="hero on-board">
-  <div class="hero__stage">
-    <HeroTraces />
-    <HeroIsland client:media="(min-width: 64rem) and (pointer: fine)" />
-  </div>
   <div class="shell hero__copy">
     <h1 data-hero-title>
       Juan Carlos Valencia builds software and sees it through to production.
@@ -25,21 +21,30 @@ import HeroTraces from "./figures/HeroTraces.astro";
       Open to new work. Based in Lima (UTC−5), available worldwide.
     </p>
   </div>
+  <div class="hero__stage">
+    <HeroTraces />
+    <HeroIsland client:media="(min-width: 64rem) and (pointer: fine)" />
+  </div>
 </section>
 
 <style>
   .hero {
     position: relative;
     isolation: isolate;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     margin-top: calc(-1 * var(--header-height));
     padding-top: var(--header-height);
   }
 
+  .hero:global([data-over-planet]) {
+    cursor: crosshair;
+  }
+
   .hero__stage {
     position: absolute;
     inset: 0;
-    z-index: -1;
   }
 
   .hero__stage :global(.hero-traces) {
@@ -50,11 +55,19 @@ import HeroTraces from "./figures/HeroTraces.astro";
   }
 
   .hero__copy {
+    position: relative;
+    z-index: 1;
     display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
     padding-block: clamp(2rem, 1rem + 5vw, 6rem) 9rem;
+    pointer-events: none;
+  }
+
+  .hero__copy > * {
+    pointer-events: auto;
   }
 
   h1 {
@@ -84,14 +97,45 @@ import HeroTraces from "./figures/HeroTraces.astro";
   }
 
   @media (min-width: 64rem) {
+    .hero {
+      min-height: 100svh;
+    }
+
     .hero__stage :global(.hero-traces) {
       width: min(50%, 45rem);
       height: auto;
     }
 
     .hero__copy {
-      min-height: clamp(36rem, 84svh, 54rem);
-      padding-bottom: 7rem;
+      padding-block: 0.5rem 5.75rem;
+    }
+
+    h1 {
+      font-size: min(var(--text-display), 8.6svh);
+    }
+
+    .hero__role {
+      max-width: min(41ch, 45vw);
+      margin-top: min(1.75rem, 3svh);
+    }
+
+    .hero__actions {
+      margin-top: min(2.25rem, 3.6svh);
+    }
+
+    .hero__availability {
+      margin-top: min(1.5rem, 2.4svh);
+    }
+  }
+
+  @media (min-width: 64rem) and (max-height: 44rem) {
+    h1 {
+      max-width: 20ch;
+      font-size: min(3.25rem, 7.6svh);
+    }
+
+    .hero__role {
+      font-size: 1.125rem;
     }
   }
 </style>
@@ -100,18 +144,118 @@ import HeroTraces from "./figures/HeroTraces.astro";
   .hero-planet {
     position: absolute;
     inset: 0;
-    animation: hero-planet-in 900ms var(--ease-out-expo) both;
+    overflow: hidden;
+    pointer-events: none;
   }
 
-  @keyframes hero-planet-in {
+  .hero__stage:has(.hero-planet canvas) .hero-traces {
+    display: none;
+  }
+
+  .planet-story {
+    position: absolute;
+    inset: auto 0 1.25rem;
+    z-index: 2;
+    pointer-events: none;
+    animation: planet-story-in 700ms var(--ease-out-expo) both;
+  }
+
+  .planet-story__panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    width: min(100%, 36rem);
+    pointer-events: auto;
+  }
+
+  .planet-story__acts {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .planet-story__acts span {
+    height: 2px;
+    background: linear-gradient(var(--color-accent) 0 0) no-repeat
+      var(--color-board-line);
+    background-size: 0% 100%;
+    transition: background-size 900ms var(--ease-out-expo);
+  }
+
+  .planet-story__acts span[data-reached="true"] {
+    background-size: 100% 100%;
+  }
+
+  .planet-story__line {
+    color: var(--color-text-primary);
+    font-size: var(--text-small);
+    font-weight: 550;
+    line-height: 1.35;
+    animation: planet-story-in 700ms var(--ease-out-expo) both;
+  }
+
+  .planet-story__controls {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .planet-story__controls button {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 4px;
+    color: var(--color-link);
+    font-size: var(--text-small);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .planet-story__controls button[data-inviting="true"] {
+    background: var(--color-accent);
+    color: var(--color-board);
+  }
+
+  .planet-story__controls button[data-inviting="true"]:hover {
+    background: var(--color-board-text);
+    color: var(--color-board);
+  }
+
+  .planet-story__controls button:hover {
+    color: var(--color-text-primary);
+  }
+
+  .planet-story__controls button:disabled {
+    color: var(--color-text-muted);
+    cursor: default;
+  }
+
+  .planet-story__controls button:last-child {
+    width: 4.25rem;
+    color: var(--color-text-secondary);
+  }
+
+  @keyframes planet-story-in {
     from {
       opacity: 0;
+      clip-path: inset(0 100% 0 0);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero-planet {
+    .planet-story,
+    .planet-story__line {
       animation: none;
+    }
+
+    .planet-story__acts span {
+      transition: none;
+    }
+
+    .planet-story__controls {
+      display: none;
     }
   }
 </style>

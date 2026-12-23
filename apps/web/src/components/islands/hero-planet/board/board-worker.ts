@@ -5,7 +5,7 @@ const FACE_SEEDS = [11, 23, 47];
 
 const faces = FACE_SEEDS.map((seed): BoardInstances => {
   const board = generateBoard(seed);
-  return { traces: traceInstances(board), parts: partInstances(board) };
+  return { traces: traceInstances(board), parts: partInstances(board), chips: board.chips };
 });
 
 self.postMessage(faces, {
