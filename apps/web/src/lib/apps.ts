@@ -42,6 +42,13 @@ export const APP_GROUPS: readonly AppGroup[] = [
         url: 'https://ui.jcsoftdev.com',
         screenshot: 'ui',
       },
+      {
+        name: 'jtile',
+        purpose:
+          'Arranges the windows of your Mac side by side, with separate workspaces for home and each job.',
+        url: 'https://github.com/jcsoftdev/homebrew-tap/releases',
+        screenshot: 'jtile',
+      },
     ],
   },
   {
@@ -62,18 +69,18 @@ export const APP_GROUPS: readonly AppGroup[] = [
         screenshot: 'abonoya',
       },
       {
-        name: 'Turnara',
-        purpose:
-          'Online booking for small businesses, with deposits through Mercado Pago and reminders over WhatsApp.',
-        url: 'https://turnara.app',
-        screenshot: 'turnara',
-      },
-      {
         name: 'Yachapp',
         purpose:
           'Turns a teacher’s unit into full lesson plans, inside the Word template their school already uses.',
         url: 'https://sesiones.jcsoftdev.com',
         screenshot: 'yachapp',
+      },
+      {
+        name: 'Atemporall',
+        purpose:
+          'A platform for online stores, with catalog, stock and payments. This store sells clothes across Peru.',
+        url: 'https://www.atemporall.com',
+        screenshot: 'atemporall',
       },
     ],
   },
