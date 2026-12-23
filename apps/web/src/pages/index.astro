@@ -29,9 +29,9 @@ export const prerender = false;
 const siteOrigin = Astro.site?.origin ?? Astro.url.origin;
 const canonicalUrl = `${siteOrigin}/`;
 
-const pageTitle = "Juan Carlos Valencia — Senior Full-Stack Developer";
+const pageTitle = "Juan Carlos Valencia — Senior Software Engineer";
 const pageDescription =
-  "8+ years building complete web products end-to-end — TypeScript, React/Next.js, Node.js/NestJS, Go and Python on AWS, Azure and GCP. Available for new work.";
+  "9+ years building products from start to production — Python, Node.js and Go, React and Vue, and generative AI on AWS and Azure. Available for new work.";
 
 const homeJsonLd = [buildPersonSchema(), buildWebSiteSchema()];
 
@@ -85,8 +85,10 @@ const CONTACT_ACCENT_FROM = 4;
     "jcsoftdev",
     "full-stack developer",
     "senior software engineer",
+    "Python",
     "TypeScript",
     "Go",
+    "LangGraph",
     "React",
     "Next.js",
     "Hexagonal architecture",
@@ -146,6 +148,7 @@ const CONTACT_ACCENT_FROM = 4;
 
     <MarqueeBand
       words={[
+        "Python",
         "TypeScript",
         "React",
         "Next.js",
@@ -175,7 +178,7 @@ const CONTACT_ACCENT_FROM = 4;
             class="font-mono text-xs italic text-[color:var(--color-text-muted)]"
           >
             {experiences.length}
-            {experiences.length === 1 ? "role" : "roles"} · 8+ years
+            {experiences.length === 1 ? "role" : "roles"} · 9+ years
           </span>
         </div>
       </div>
@@ -227,8 +230,9 @@ const CONTACT_ACCENT_FROM = 4;
             data-reveal-item
             class="max-w-[58ch] leading-relaxed text-[color:var(--color-text-secondary)]"
           >
-            Comfortable across the stack — frontend, backend, data, infra.
-            Allergic to shortcuts.
+            Comfortable across the stack — frontend, backend, data, infra — and
+            in recent years taking generative AI to production with LangGraph
+            and Amazon Bedrock. Allergic to shortcuts.
           </p>
 
           <ol

@@ -17,7 +17,7 @@
  * 6. Renders name line with data-hero-title attribute
  * 7. Renders role line with data-hero-sub attribute
  * 8. Name line contains "Juan Carlos Valencia"
- * 9. Role line contains "Senior Full-Stack Developer"
+ * 9. Role line contains "Senior Software Engineer"
  * 10. Statement line contains the positioning sentence
  * 11. <OrbCursor> is mounted in the hero (data-cursor-orb element present)
  * 12. createCursorOrbTimeline called on mount
@@ -149,14 +149,14 @@ describe('HeroIsland — Phase 4 copy and composition', () => {
     expect(screen.getByRole('heading', { name: /juan carlos valencia/i })).toBeInTheDocument();
   });
 
-  it('role line contains "Senior Full-Stack Developer"', async () => {
+  it('role line contains "Senior Software Engineer"', async () => {
     const { default: HeroIsland } = await import('./HeroIsland.js');
     const { container } = render(<HeroIsland />);
 
-    expect(screen.getByText(/senior full-stack developer/i)).toBeInTheDocument();
+    expect(screen.getByText(/senior software engineer/i)).toBeInTheDocument();
     // The role line is the [data-hero-sub] element, not just any text node.
     expect(container.querySelector('[data-hero-sub]')?.textContent).toMatch(
-      /senior full-stack developer/i
+      /senior software engineer/i
     );
   });
 

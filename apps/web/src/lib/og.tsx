@@ -172,7 +172,7 @@ function template({
         }}
       >
         <span style={{ color: COLORS.textSecondary }}>
-          Juan Carlos Valencia · Senior Full-Stack Developer
+          Juan Carlos Valencia · Senior Software Engineer
         </span>
         <span style={{ color: COLORS.accent, fontWeight: 700 }}>→</span>
       </div>

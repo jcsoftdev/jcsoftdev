@@ -106,7 +106,7 @@ function HeroMeshFadeIn() {
 
 /** Verifiable facts only: each figure is quoted in the CV or the experience bullets. */
 const PROOF: { figure: string; value?: number; suffix: string; label: string }[] = [
-  { figure: '8+', value: 8, suffix: '+', label: 'years shipping' },
+  { figure: '9+', value: 9, suffix: '+', label: 'years shipping' },
   { figure: '76%', value: 76, suffix: '%', label: 'lower response time' },
   { figure: '80%+', value: 80, suffix: '%+', label: 'coverage gates in CI' },
   { figure: 'AWS · Azure · GCP', suffix: '', label: 'cloud platforms' },
@@ -233,7 +233,7 @@ export default function HeroIsland() {
             style={{ '--hero-i': 1 } as React.CSSProperties}
             className="m-0 font-mono text-base tracking-[0.05em] text-[color:var(--color-accent-hover)] [text-shadow:0_0_5px_oklch(0.04_0_0/0.95),0_1px_12px_oklch(0.04_0_0/0.92)]"
           >
-            Senior Full-Stack Developer
+            Senior Software Engineer
           </p>
 
           <p
@@ -241,8 +241,8 @@ export default function HeroIsland() {
             style={{ '--hero-i': 2 } as React.CSSProperties}
             className="m-0 max-w-[min(44ch,100%)] text-[clamp(1.0625rem,0.95rem+0.6vw,1.375rem)] italic leading-[1.45] text-[oklch(0.96_0.005_270)] [text-shadow:0_0_6px_oklch(0.04_0_0/0.95),0_1px_14px_oklch(0.04_0_0/0.95)]"
           >
-            I build software that doesn't fight you — from interface to infrastructure. Multi-tenant
-            SaaS, enterprise microservices, telecom, e-commerce.
+            I build software that doesn't fight you — from interface to infrastructure. AI in
+            production, multi-tenant SaaS, microservices, healthcare, telecom.
           </p>
 
           <div
@@ -295,8 +295,8 @@ export default function HeroIsland() {
               Latest project
             </span>
             <span>
-              Multi-tenant web-monitoring SaaS — Go, Next.js 16, schema-per-tenant Postgres, AI
-              insights on Bedrock.
+              Multi-tenant web monitoring platform — AI insights with LangGraph on Bedrock, Python,
+              Go, Next.js 16.
             </span>
           </div>
 
