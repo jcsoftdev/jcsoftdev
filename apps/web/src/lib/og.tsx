@@ -19,8 +19,8 @@ const COLORS = {
   accent: '#ec9f5f',
 };
 
-const TRACE_PATH = 'M0 24H700L748 72H1041';
-const TRACE_PAD = { x: 1048, y: 72, radius: 7 };
+const TRACE_PATH = 'M0 4H700L748 52H1041';
+const TRACE_PAD = { x: 1048, y: 52, radius: 7 };
 
 let cachedFonts: { regular: ArrayBuffer; bold: ArrayBuffer } | null = null;
 
@@ -70,7 +70,7 @@ function template({
         background: COLORS.board,
         fontFamily: 'Inter',
         position: 'relative',
-        padding: '64px 72px',
+        padding: '56px 72px',
       }}
     >
       <div
@@ -92,7 +92,7 @@ function template({
       <div
         style={{
           display: 'flex',
-          fontSize: title.length > 60 ? 64 : 80,
+          fontSize: title.length > 60 ? 60 : 72,
           lineHeight: 1.05,
           letterSpacing: '-0.03em',
           fontWeight: 700,
@@ -108,7 +108,7 @@ function template({
         <div
           style={{
             display: 'flex',
-            marginTop: 28,
+            marginTop: 22,
             fontSize: 28,
             lineHeight: 1.4,
             color: COLORS.textSecondary,
@@ -119,8 +119,13 @@ function template({
         </div>
       )}
 
-      <svg width="1056" height="96" viewBox="0 0 1056 96" style={{ marginTop: 40 }}>
-        <title>Copper trace</title>
+      <svg
+        aria-hidden="true"
+        width="1056"
+        height="64"
+        viewBox="0 0 1056 64"
+        style={{ marginTop: 28 }}
+      >
         <path d={TRACE_PATH} fill="none" stroke={COLORS.accent} strokeWidth="4" />
         <circle
           cx={TRACE_PAD.x}
