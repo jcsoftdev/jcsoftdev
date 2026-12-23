@@ -28,30 +28,31 @@ interface ExperienceIslandProps {
 /**
  * Tech stack hardcoded per role (no schema column for it yet).
  *
- * Keyed by `company|role`, not by company alone: two Globant rows would
- * otherwise collide and the frontend role would inherit the full-stack chips.
+ * Keyed by `company|role`, not by company alone: two roles at one company would
+ * otherwise collide and inherit each other's chips.
  */
 const roleKey = (company: string, role: string) => `${company}|${role}`;
 
 const TECH_BY_ROLE: Record<string, string[]> = {
   'GlobalLogic|Senior Software Engineer': [
+    'Python',
     'Go',
     'TypeScript',
     'Next.js',
     'NestJS',
-    'gRPC',
+    'LangGraph',
     'Postgres',
     'AWS',
     'Azure',
   ],
-  'Globant|Full-Stack Developer': ['React', 'Next.js', 'Node.js', 'DynamoDB', 'AWS Lambda'],
-  'Globant|Frontend Developer': ['React', 'GTM', 'AWS Lambda', 'WCAG'],
+  'Globant|Full-Stack Developer': ['React', 'Next.js', 'Node.js', 'Lit', 'DynamoDB', 'AWS Lambda'],
   'IDW|Frontend Developer': ['React', 'TypeScript', 'Vite', 'Redux', 'AWS S3 / CloudFront'],
-  'Peru Software S.A.C|Full-Stack Developer': [
+  'Peru Software S.A.C.|Full-Stack Developer': [
     'React',
     'Node.js',
     'MongoDB',
-    'WebSockets',
+    'Vue',
+    'Laravel',
     'GCP Cloud Run',
   ],
 };
@@ -73,9 +74,8 @@ const RESULT_BY_ROLE: Record<string, string> = {
 const ROLE_HUE: Record<string, string> = {
   'GlobalLogic|Senior Software Engineer': 'oklch(0.70 0.15 30)', // orange
   'Globant|Full-Stack Developer': 'oklch(0.70 0.15 145)', // green
-  'Globant|Frontend Developer': 'oklch(0.70 0.15 175)', // teal
   'IDW|Frontend Developer': 'oklch(0.70 0.15 250)', // blue
-  'Peru Software S.A.C|Full-Stack Developer': 'oklch(0.70 0.15 70)', // amber
+  'Peru Software S.A.C.|Full-Stack Developer': 'oklch(0.70 0.15 70)', // amber
 };
 
 function monogram(company: string): string {

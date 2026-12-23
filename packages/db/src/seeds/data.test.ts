@@ -26,8 +26,8 @@ function isValidDate(value: string): boolean {
 }
 
 describe('seedExperiences shape', () => {
-  it('exports exactly 5 experience rows', () => {
-    expect(seedExperiences).toHaveLength(5);
+  it('exports exactly 4 experience rows', () => {
+    expect(seedExperiences).toHaveLength(4);
   });
 
   it('every experience has company, role, startedAt, displayOrder', () => {
@@ -48,9 +48,9 @@ describe('seedExperiences shape', () => {
     expect(unique.size).toBe(seedExperiences.length);
   });
 
-  it('displayOrder values are 1..5 consecutive', () => {
+  it('displayOrder values are 1..4 consecutive', () => {
     const orders = seedExperiences.map((e) => e.displayOrder).sort((a, b) => (a ?? 0) - (b ?? 0));
-    expect(orders).toEqual([1, 2, 3, 4, 5]);
+    expect(orders).toEqual([1, 2, 3, 4]);
   });
 
   it('all startedAt dates are valid YYYY-MM-DD strings', () => {
@@ -82,8 +82,8 @@ describe('seedExperiences shape', () => {
 });
 
 describe('seedProjects shape', () => {
-  it('exports exactly 8 project rows', () => {
-    expect(seedProjects).toHaveLength(8);
+  it('exports exactly 11 project rows', () => {
+    expect(seedProjects).toHaveLength(11);
   });
 
   it('every project has slug, name, summary, startedAt', () => {

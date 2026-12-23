@@ -2,7 +2,7 @@
  * Seed integration test — Testcontainers Postgres 17.
  *
  * Verifies:
- * 1. Exact row counts after first seed (5 experiences, 8 projects, 5 featured)
+ * 1. Exact row counts after first seed (4 experiences, 11 projects, 5 featured)
  * 2. Idempotency — running twice does not change row counts (ON CONFLICT DO NOTHING)
  * 3. Admin-edit survival — ON CONFLICT DO NOTHING does NOT overwrite existing rows
  *
@@ -38,19 +38,19 @@ describe.sequential('seed.integration', { timeout: 120_000 }, () => {
     await sql?.end();
   });
 
-  it('seed populates exactly 5 experience rows', async () => {
+  it('seed populates exactly 4 experience rows', async () => {
     const { runSeed } = await import('./run.js');
     await runSeed(db);
 
     const result = await sql`SELECT COUNT(*) FROM experiences`;
     const count = parseInt(result[0]?.count as string, 10);
-    expect(count).toBe(5);
+    expect(count).toBe(4);
   });
 
-  it('seed populates exactly 8 project rows', async () => {
+  it('seed populates exactly 11 project rows', async () => {
     const result = await sql`SELECT COUNT(*) FROM projects`;
     const count = parseInt(result[0]?.count as string, 10);
-    expect(count).toBe(8);
+    expect(count).toBe(11);
   });
 
   it('seed populates exactly 5 featured projects', async () => {
@@ -64,10 +64,10 @@ describe.sequential('seed.integration', { timeout: 120_000 }, () => {
       await sql`SELECT slug, featured_order FROM projects WHERE featured_order IS NOT NULL ORDER BY featured_order`;
     expect(result.map((r) => r.slug)).toEqual([
       'multi-tenant-monitoring-saas',
-      'cms-google-drive-backend',
-      'companion-mobile-app',
       'enterprise-microservices-platform',
       'microfrontend-web-platform',
+      'cms-google-drive-backend',
+      'companion-mobile-app',
     ]);
     expect(result.map((r) => r.featured_order)).toEqual([1, 2, 3, 4, 5]);
   });

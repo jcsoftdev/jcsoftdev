@@ -218,8 +218,8 @@ describe('ExperienceIsland', () => {
     expect(screen.getByText('Postgres')).toBeInTheDocument();
   });
 
-  // Two Globant rows share a company but not a stack — the map is keyed by
-  // `company|role` precisely so the frontend row cannot inherit full-stack chips.
+  // The map is keyed by `company|role` precisely so another role at the same
+  // company cannot inherit its chips.
   it('keys tech chips by role, not by company alone', async () => {
     const { ExperienceIsland } = await import('./ExperienceIsland.js');
     render(
@@ -234,7 +234,6 @@ describe('ExperienceIsland', () => {
       />
     );
 
-    expect(screen.getByText('GTM')).toBeInTheDocument();
     expect(screen.queryByText('DynamoDB')).toBeNull();
   });
 
