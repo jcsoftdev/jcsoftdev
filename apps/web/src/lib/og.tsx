@@ -13,10 +13,10 @@ const OG_WIDTH = 1200;
 const OG_HEIGHT = 630;
 
 const COLORS = {
-  board: '#0a2119',
-  textPrimary: '#eef6f2',
-  textSecondary: '#bccdc4',
-  accent: '#ec9f5f',
+  board: '#080d13',
+  textPrimary: '#f0f4f7',
+  textSecondary: '#b7bfc7',
+  accent: '#00a2ff',
 };
 
 const TRACE_PATH = 'M0 4H700L748 52H1041';
