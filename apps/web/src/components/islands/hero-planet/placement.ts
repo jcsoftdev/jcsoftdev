@@ -11,9 +11,14 @@ export interface PlanetPlacement {
 }
 
 const NARROW_WIDTH = 720;
-const HALO_MARGIN = 1.16;
+export const CANVAS_MARGIN = 1.29;
 
-const WIDE = { radiusByWidth: 0.38, radiusByHeight: 0.46, copyEdge: 0.5, crop: 0.3, centerY: 0.52 };
+const WIDE = {
+  radiusByWidth: 0.218,
+  radiusByHeight: 0.42,
+  copyEdge: 0.52,
+  centerY: 0.53,
+};
 const NARROW = { radiusByWidth: 0.62, centerX: 1, centerY: 0.2, brightness: 0.55 };
 
 function planetDisc({ width, height }: Size) {
@@ -25,13 +30,13 @@ function planetDisc({ width, height }: Size) {
     };
   }
   const radius = Math.min(width * WIDE.radiusByWidth, height * WIDE.radiusByHeight);
-  const x = Math.min(width * WIDE.copyEdge + radius, width - radius * WIDE.crop);
+  const x = Math.min(width * WIDE.copyEdge + radius, width - radius * CANVAS_MARGIN);
   return { radius, center: { x, y: height * WIDE.centerY }, brightness: 1 };
 }
 
 export function placePlanet(container: Size): PlanetPlacement {
   const { radius, center, brightness } = planetDisc(container);
-  const reach = radius * HALO_MARGIN;
+  const reach = radius * CANVAS_MARGIN;
   const left = Math.max(0, Math.floor(center.x - reach));
   const top = Math.max(0, Math.floor(center.y - reach));
   const right = Math.min(container.width, Math.ceil(center.x + reach));
