@@ -1,5 +1,7 @@
 The planet on [my home page](/) used to be a Three.js scene with six postprocessing passes. It looked busy and it said nothing. I rewrote it in plain WebGL2, and then I gave it a reason to exist.
 
+![The home page of jcsoftdev.com, with the circuit planet, its homes, trees and inhabitants, and the satellite in orbit](/writing/circuit-planet.webp)
+
 ## One sphere, one draw call
 
 A sphere does not need triangles. For every pixel, the shader sends a ray from the camera and works out where it touches the sphere. That point tells it which part of the circuit to paint.
