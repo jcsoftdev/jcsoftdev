@@ -258,7 +258,7 @@ jobs:
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin \
             -e MINIO_API_CORS_ALLOW_ORIGIN=http://localhost:5173 \
-            quay.io/minio/minio server /data --console-address ":9001"
+            cgr.dev/chainguard/minio:latest server /data --console-address ":9001"
           # Wait for MinIO to be ready
           until curl -sf http://localhost:9000/minio/health/live; do sleep 2; done
 
@@ -267,9 +267,9 @@ jobs:
       - name: Install MinIO client (mc)
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -fsSL https://dl.min.io/client/mc/release/linux-amd64/mc \
-            -o "$HOME/.local/bin/mc"
-          chmod +x "$HOME/.local/bin/mc"
+          docker create --name mc cgr.dev/chainguard/minio-client:latest
+          docker cp mc:/usr/bin/mc "$HOME/.local/bin/mc"
+          docker rm mc
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/mc" --version
 
