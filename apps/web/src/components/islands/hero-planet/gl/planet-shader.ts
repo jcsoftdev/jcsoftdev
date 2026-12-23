@@ -14,7 +14,6 @@ export const PLANET_UNIFORMS = [
   'uAccent',
   'uTime',
   'uWake',
-  'uBrightness',
   'uSatellite',
 ] as const;
 
@@ -37,7 +36,6 @@ uniform vec3 uLight;
 uniform vec3 uAccent;
 uniform float uTime;
 uniform float uWake;
-uniform float uBrightness;
 uniform vec3 uSatellite;
 out vec4 outColor;
 ${OPTICS}
@@ -265,7 +263,7 @@ void main() {
   halo *= smoothstep(0.16, 0.08, outside);
   vec3 air = uAccent * halo * (0.04 + sunward * 0.96);
 
-  vec3 composed = mix(air, color, cover) * uBrightness;
+  vec3 composed = mix(air, color, cover);
   vec3 mapped = develop(composed);
   mapped += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   float alpha = max(cover, max(mapped.r, max(mapped.g, mapped.b)));

@@ -4,7 +4,6 @@ export interface View {
   gl: WebGL2RenderingContext;
   center: readonly [number, number];
   radius: number;
-  brightness: number;
   spin: Float32Array;
   elapsedMs: number;
 }
@@ -15,7 +14,7 @@ export interface PlanetLayer {
 
 export function viewOf(
   gl: WebGL2RenderingContext,
-  { canvas, center, radius, brightness }: PlanetPlacement,
+  { canvas, center, radius }: PlanetPlacement,
   frame: Pick<View, 'spin' | 'elapsedMs'>
 ): View {
   const ratio = gl.canvas.width / canvas.width;
@@ -23,7 +22,6 @@ export function viewOf(
     gl,
     center: [center.x * ratio, gl.canvas.height - center.y * ratio],
     radius: radius * ratio,
-    brightness,
     ...frame,
   };
 }

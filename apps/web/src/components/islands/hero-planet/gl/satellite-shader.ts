@@ -14,7 +14,6 @@ export const SATELLITE_UNIFORMS = [
   'uSunlight',
   'uThrust',
   'uTime',
-  'uBrightness',
   'uBrand',
 ] as const;
 
@@ -45,7 +44,6 @@ uniform vec3 uAccent;
 uniform float uSunlight;
 uniform float uThrust;
 uniform float uTime;
-uniform float uBrightness;
 uniform sampler2D uBrand;
 out vec4 outColor;
 ${SHARED}
@@ -351,8 +349,8 @@ void main() {
   if (cover > 0.0) {
     color = shade(origin + ray * surface, -ray, kind > 0.0 ? kind : grazeKind, cone * surface);
   }
-  vec3 plume = develop(exhaust(origin, ray, kind > 0.0 ? t : end) * uBrightness);
-  vec3 mapped = develop(color * uBrightness) * cover + plume;
+  vec3 plume = develop(exhaust(origin, ray, kind > 0.0 ? t : end));
+  vec3 mapped = develop(color) * cover + plume;
   float alpha = clamp(max(cover, max(plume.r, max(plume.g, plume.b))), 0.0, 1.0);
   outColor = vec4(min(mapped, vec3(1.0)), alpha);
 }`,

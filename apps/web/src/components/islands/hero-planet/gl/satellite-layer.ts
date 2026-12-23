@@ -30,7 +30,7 @@ export async function createSatelliteLayer(
   gl.uniform3f(uniforms.uLight, ...light);
 
   return {
-    draw({ center, radius, brightness, elapsedMs }) {
+    draw({ center, radius, elapsedMs }) {
       const seconds = elapsedMs / 1000;
       if (seconds < LAUNCH_SECONDS) return;
       const pose = satellitePose(seconds - LAUNCH_SECONDS, light);
@@ -39,7 +39,6 @@ export async function createSatelliteLayer(
       gl.uniform2f(uniforms.uViewport, gl.canvas.width, gl.canvas.height);
       gl.uniform2f(uniforms.uCenter, ...center);
       gl.uniform1f(uniforms.uRadius, radius);
-      gl.uniform1f(uniforms.uBrightness, brightness);
       gl.uniform1f(uniforms.uTime, seconds);
       gl.uniform1f(uniforms.uSunlight, sunlight);
       gl.uniform1f(uniforms.uThrust, thrust);

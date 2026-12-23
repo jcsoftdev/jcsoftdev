@@ -11,7 +11,6 @@ export const LIFE_UNIFORMS = [
   'uLight',
   'uAccent',
   'uTime',
-  'uBrightness',
 ] as const;
 
 const STANDING = `
@@ -71,7 +70,6 @@ flat in vec3 vState;
 uniform vec3 uLight;
 uniform vec3 uAccent;
 uniform float uTime;
-uniform float uBrightness;
 out vec4 outColor;
 ${OPTICS}
 ${STANDING.replaceAll('VARYING', 'in')}
@@ -346,8 +344,8 @@ void main() {
   float shade = castsShadow
     ? smoothstep(girth + 0.25, girth * 0.5, length(vLocal + uLight.xy * girth * 0.6)) * 0.65 * day
     : 0.0;
-  vec3 glow = develop(being.glow * uBrightness) * rim;
-  vec3 color = develop(being.body * uBrightness) * being.cover + glow;
+  vec3 glow = develop(being.glow) * rim;
+  vec3 color = develop(being.body) * being.cover + glow;
   float cover = max(being.cover, shade * (1.0 - being.cover));
   float alpha = clamp(max(cover, max(glow.r, max(glow.g, glow.b))), 0.0, 1.0);
   outColor = vec4(min(color, vec3(1.0)), alpha) * vSeen;

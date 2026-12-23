@@ -18,9 +18,9 @@ import { yieldToMainThread } from './yield-to-main-thread';
 const LIGHT: Rgb = normalize([0.64, 0.62, 0.1]);
 const STILL_FRAME_MS = 20000;
 const TURN_EASE_MS = 260;
-const SIGNAL_SPOT = { x: -0.22, y: 0.12 };
 const FADE_IN = 'opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1)';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const BESIDE_COPY = '(min-width: 64rem)';
 
 const CONTEXT_OPTIONS: WebGLContextAttributes = {
   alpha: true,
@@ -47,7 +47,13 @@ export function mountPlanet(
   const canvas = document.createElement('canvas');
   const governor = createResolutionGovernor();
   const motionPreference = window.matchMedia(REDUCED_MOTION);
-  let placement = placePlanet({ width: container.clientWidth, height: container.clientHeight });
+  const besideCopy = window.matchMedia(BESIDE_COPY);
+  const placeInContainer = () =>
+    placePlanet(
+      { width: container.clientWidth, height: container.clientHeight },
+      besideCopy.matches ? 'beside-copy' : 'below-copy'
+    );
+  let placement = placeInContainer();
   let gl: WebGL2RenderingContext | null = null;
   let faces: Promise<BoardInstances[]> | null = null;
   let painter: PlanetPainter | null = null;
@@ -66,7 +72,7 @@ export function mountPlanet(
   let onScreen = true;
 
   const fitCanvas = () => {
-    placement = placePlanet({ width: container.clientWidth, height: container.clientHeight });
+    placement = placeInContainer();
     const { left, top, width, height } = placement.canvas;
     const ratio = pixelRatioFor(width * height, window.devicePixelRatio) * resolutionScale;
     canvas.width = Math.round(width * ratio);
@@ -77,7 +83,8 @@ export function mountPlanet(
     canvas.style.height = `${height}px`;
   };
 
-  const planetUnder = (point: ScreenPoint) => surfaceUnder(point, placement, spinMatrix(turn));
+  const planetUnder = (point: ScreenPoint) =>
+    onScreen ? surfaceUnder(point, placement, spinMatrix(turn)) : null;
 
   const callFrom = (point: ScreenPoint) => {
     if (motionPreference.matches || isPaused) return;
@@ -200,6 +207,7 @@ export function mountPlanet(
   };
 
   const resizeObserver = new ResizeObserver(() => {
+    if (container.clientWidth === 0) return;
     fitCanvas();
     paint();
   });
@@ -223,11 +231,8 @@ export function mountPlanet(
 
   return {
     sendSignal() {
-      const { canvas: frame, center, radius } = placement;
-      callFrom({
-        x: frame.left + center.x + SIGNAL_SPOT.x * radius,
-        y: frame.top + center.y + SIGNAL_SPOT.y * radius,
-      });
+      const { canvas: frame, signalSpot } = placement;
+      callFrom({ x: frame.left + signalSpot.x, y: frame.top + signalSpot.y });
     },
     setPaused(paused) {
       isPaused = paused;

@@ -48,13 +48,12 @@ export async function createLifeLayer(
   gl.uniform3f(uniforms.uLight, ...light);
 
   return {
-    draw({ center, radius, brightness, spin, elapsedMs }) {
+    draw({ center, radius, spin, elapsedMs }) {
       const { values, count } = instancesOf(civilization, spin);
       activateProgram(gl, program);
       gl.uniform2f(uniforms.uViewport, gl.canvas.width, gl.canvas.height);
       gl.uniform2f(uniforms.uCenter, ...center);
       gl.uniform1f(uniforms.uRadius, radius);
-      gl.uniform1f(uniforms.uBrightness, brightness);
       gl.uniform1f(uniforms.uTime, elapsedMs / 1000);
       gl.uniformMatrix3fv(uniforms.uSpin, false, spin);
       gl.bindVertexArray(vertexArray);

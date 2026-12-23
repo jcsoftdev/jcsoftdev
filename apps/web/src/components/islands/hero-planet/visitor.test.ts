@@ -4,7 +4,7 @@ import { dot, normalize } from './life/sphere';
 import { placePlanet } from './placement';
 import { surfaceUnder } from './visitor';
 
-const placement = placePlanet({ width: 1440, height: 789 });
+const placement = placePlanet({ width: 1440, height: 789 }, 'beside-copy');
 const { canvas, center, radius } = placement;
 const middle = { x: canvas.left + center.x, y: canvas.top + center.y };
 

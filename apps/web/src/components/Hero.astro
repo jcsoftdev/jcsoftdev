@@ -31,8 +31,9 @@ import HeroTraces from "./figures/HeroTraces.astro";
   .hero {
     position: relative;
     isolation: isolate;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
     min-height: 100svh;
     margin-top: calc(-1 * var(--header-height));
@@ -45,8 +46,8 @@ import HeroTraces from "./figures/HeroTraces.astro";
 
   .hero__stage {
     position: relative;
-    flex: 1;
     overflow: hidden;
+    container: hero-stage / size;
   }
 
   .hero__stage :global(.hero-traces) {
@@ -63,7 +64,7 @@ import HeroTraces from "./figures/HeroTraces.astro";
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    padding-block: clamp(0.75rem, 5svh, 5rem) 1rem;
+    padding-block: clamp(0.75rem, 4svh, 5rem) 0.75rem;
     pointer-events: none;
   }
 
@@ -124,6 +125,10 @@ import HeroTraces from "./figures/HeroTraces.astro";
   }
 
   @media (min-width: 64rem) {
+    .hero {
+      grid-template-rows: 1fr;
+    }
+
     .hero__stage {
       position: absolute;
       inset: 0;
@@ -137,7 +142,6 @@ import HeroTraces from "./figures/HeroTraces.astro";
     }
 
     .hero__copy {
-      flex: 1;
       padding-block: 0.5rem 5.75rem;
     }
 
@@ -257,6 +261,42 @@ import HeroTraces from "./figures/HeroTraces.astro";
   .planet-story__controls button:last-child {
     width: 4.25rem;
     color: var(--color-text-secondary);
+  }
+
+  @media (max-width: 63.99rem) {
+    .hero-planet {
+      mask-image: linear-gradient(transparent, #000 2.5rem);
+    }
+
+    .planet-story {
+      bottom: 0;
+      padding-block: 3.5rem 0.75rem;
+      background: linear-gradient(transparent, var(--color-board) 55%);
+    }
+
+    .planet-story__panel {
+      gap: 0.25rem 0.75rem;
+    }
+
+    .planet-story__controls button {
+      padding-inline: 0.625rem;
+    }
+
+    .planet-story__controls button:last-child {
+      width: 4rem;
+      margin-right: -0.625rem;
+    }
+  }
+
+  @container hero-stage (height < 12rem) {
+    .hero-planet,
+    .planet-story {
+      display: none;
+    }
+
+    .hero__stage:has(.hero-planet canvas) .hero-traces {
+      display: block;
+    }
   }
 
   @keyframes planet-story-in {

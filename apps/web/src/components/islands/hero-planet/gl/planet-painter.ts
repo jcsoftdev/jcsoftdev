@@ -78,7 +78,6 @@ export async function createPlanetPainter(
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
       gl.uniform2f(uniforms.uCenter, ...view.center);
       gl.uniform1f(uniforms.uRadius, view.radius);
-      gl.uniform1f(uniforms.uBrightness, view.brightness);
       gl.uniform1f(uniforms.uTime, elapsedMs / 1000);
       gl.uniform1f(uniforms.uWake, eased(elapsedMs, WAKE_MS));
       const orbitSeconds = elapsedMs / 1000 - LAUNCH_SECONDS;
