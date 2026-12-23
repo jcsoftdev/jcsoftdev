@@ -13,6 +13,7 @@ All variables are validated at startup via `src/env.ts` (Zod 4). Missing or malf
 | `NODE_ENV` | No | `development` | Runtime environment: `development`, `test`, or `production` |
 | `PORT` | Yes | — | HTTP server port (e.g. `3000`) |
 | `CORS_ORIGINS` | Yes | — | Comma-separated list of allowed CORS origins |
+| `ADMIN_EMAILS` | No | empty | Comma-separated emails that receive a sign-in link and may write. Empty means nobody |
 | `DATABASE_URL` | Yes | — | pgBouncer connection URL (port 6432) — app queries |
 | `DATABASE_DIRECT_URL` | Yes | — | Direct Postgres URL (port 5432) — migrations only |
 | `VALKEY_URL` | Yes | — | Valkey connection URL (e.g. `redis://localhost:6379`) |

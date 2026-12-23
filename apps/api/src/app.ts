@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { MAGIC_LINK_REQUEST_PATH } from './lib/auth-paths.js';
 import { generateRequestId, log } from './lib/logger.js';
 import type { createMinioPresigner } from './lib/minio.js';
+import { normalizeEmail } from './lib/normalize-email.js';
 import type { ValkeyClient } from './lib/valkey.js';
 import { setAdminEmails } from './middleware/auth.js';
 import { createExperiencesRouter } from './routes/experiences.js';
@@ -194,7 +195,7 @@ export function createApp(config: AppConfig) {
 
           if (email) {
             const emailResult = await checkRateLimit(rateLimitValkey, {
-              key: `magic-link:${email}`,
+              key: `magic-link:${normalizeEmail(email)}`,
               maxRequests: 5,
               windowSeconds: 3600,
             });

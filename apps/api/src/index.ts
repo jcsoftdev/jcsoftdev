@@ -35,6 +35,7 @@ const auth = createAuthInstance({
   cookieDomain: env.COOKIE_DOMAIN,
   nodeEnv: env.NODE_ENV,
   corsOrigins: env.CORS_ORIGINS,
+  adminEmails: env.ADMIN_EMAILS,
   resendFromEmail: env.RESEND_FROM_EMAIL,
   sendMagicLinkEmail: async ({ email, url }) => {
     await sendMagicLink({ email, url, fromEmail: env.RESEND_FROM_EMAIL }, resend);

@@ -232,6 +232,7 @@ MINIO_ACCESS_KEY=jcsoftdev_admin
 MINIO_SECRET_KEY=<MINIO_ROOT_PASSWORD del Compose>
 MINIO_BUCKET_MEDIA=jcsoftdev-media
 CORS_ORIGINS=https://jcsoftdev.com,https://admin.jcsoftdev.com
+ADMIN_EMAILS=hello@jcsoftdev.com
 BETTER_AUTH_SECRET=<paso 1>
 BETTER_AUTH_URL=https://api.jcsoftdev.com
 RESEND_API_KEY=<tu key real de Resend>

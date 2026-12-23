@@ -17,6 +17,8 @@ import { magicLink } from 'better-auth/plugins';
 import type { NodeEnv } from './auth.js';
 import { buildCookieConfig } from './auth.js';
 import { AUTH_BASE_PATH } from './auth-paths.js';
+import { log } from './logger.js';
+import { normalizeEmail } from './normalize-email.js';
 import type { ValkeyClient } from './valkey.js';
 
 // ---------------------------------------------------------------------------
@@ -63,6 +65,7 @@ export interface CreateAuthInstanceInput {
   cookieDomain: string | undefined;
   nodeEnv: NodeEnv;
   corsOrigins: string[];
+  adminEmails: string[];
   resendFromEmail: string;
   /** Injected email sender — keeps the factory testable without real Resend */
   sendMagicLinkEmail: (data: { email: string; url: string; token: string }) => Promise<void>;
@@ -102,6 +105,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
     cookieDomain,
     nodeEnv,
     corsOrigins,
+    adminEmails,
     sendMagicLinkEmail,
     valkeyClient,
     dbClient,
@@ -109,6 +113,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
 
   const cookieConfig = buildCookieConfig({ nodeEnv, cookieDomain });
   const secondaryStorage = createValkeySecondaryStorage(valkeyClient);
+  const allowedEmails = new Set(adminEmails.map(normalizeEmail));
 
   // Build database config — Drizzle adapter when DB is available, otherwise
   // better-auth's built-in memory adapter (test/compat fallback)
@@ -162,6 +167,10 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
         expiresIn: 60 * 15,
         // Single-use enforced by better-auth (allowedAttempts: 1 is default)
         sendMagicLink: async ({ email, url, token }) => {
+          if (!allowedEmails.has(normalizeEmail(email))) {
+            log.warn('magic-link.email_not_allowed');
+            return;
+          }
           await sendMagicLinkEmail({ email, url, token });
         },
         // Disable sign-up — this is a single-admin site. Authorization is

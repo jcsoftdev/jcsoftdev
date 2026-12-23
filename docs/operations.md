@@ -146,6 +146,7 @@ For cross-subdomain cookies (admin SPA on `admin.jcsoftdev.com` calling API on `
 COOKIE_DOMAIN=.jcsoftdev.com
 BETTER_AUTH_URL=https://api.jcsoftdev.com
 CORS_ORIGINS=https://admin.jcsoftdev.com,https://jcsoftdev.com
+ADMIN_EMAILS=hello@jcsoftdev.com
 NODE_ENV=production
 ```
 

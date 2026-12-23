@@ -29,6 +29,7 @@ async function appWithOwner() {
     cookieDomain: undefined,
     nodeEnv: 'test',
     corsOrigins: [ADMIN_URL],
+    adminEmails: [OWNER.email],
     resendFromEmail: 'noreply@example.com',
     sendMagicLinkEmail: async ({ url }) => {
       sentLinks.push(url);
@@ -39,11 +40,11 @@ async function appWithOwner() {
   await context.internalAdapter.createUser({ ...OWNER, emailVerified: false });
 
   const app = createApp({ corsOrigins: [ADMIN_URL], authHandler: auth.handler, valkey });
-  const requestLink = () =>
+  const requestLink = (email = OWNER.email) =>
     app.request(`${API_URL}/auth/sign-in/magic-link`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: ADMIN_URL },
-      body: JSON.stringify({ email: OWNER.email, callbackURL: `${ADMIN_URL}/dashboard` }),
+      body: JSON.stringify({ email, callbackURL: `${ADMIN_URL}/dashboard` }),
     });
   return { app, requestLink, sentLinks };
 }
@@ -68,11 +69,18 @@ describe('magic-link sign-in', () => {
     expect(await session.json()).toMatchObject({ user: { email: OWNER.email } });
   });
 
-  it('refuses the sixth link for the same email within an hour', async () => {
+  it('emails nobody outside the admin list, and answers as if it had', async () => {
+    const { requestLink, sentLinks } = await appWithOwner();
+
+    expect((await requestLink('stranger@example.com')).status).toBe(200);
+    expect(sentLinks).toHaveLength(0);
+  });
+
+  it('refuses the sixth link for the same email, however it is spelled', async () => {
     const { requestLink, sentLinks } = await appWithOwner();
 
     for (let request = 0; request < 5; request++) await requestLink();
-    const refused = await requestLink();
+    const refused = await requestLink(OWNER.email.toUpperCase());
 
     expect(refused.status).toBe(429);
     expect(sentLinks).toHaveLength(5);
