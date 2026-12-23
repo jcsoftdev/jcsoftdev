@@ -34,6 +34,7 @@ import HeroTraces from "./figures/HeroTraces.astro";
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    min-height: 100svh;
     margin-top: calc(-1 * var(--header-height));
     padding-top: var(--header-height);
   }
@@ -43,26 +44,26 @@ import HeroTraces from "./figures/HeroTraces.astro";
   }
 
   .hero__stage {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    flex: 1;
+    overflow: hidden;
   }
 
   .hero__stage :global(.hero-traces) {
     position: absolute;
+    top: 0;
     right: 0;
-    bottom: 0;
-    height: 10rem;
+    height: max(100%, 10rem);
   }
 
   .hero__copy {
     position: relative;
     z-index: 1;
     display: flex;
-    flex: 1;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    padding-block: clamp(2rem, 1rem + 5vw, 6rem) 9rem;
+    padding-block: clamp(0.75rem, 5svh, 5rem) 1rem;
     pointer-events: none;
   }
 
@@ -72,14 +73,14 @@ import HeroTraces from "./figures/HeroTraces.astro";
 
   h1 {
     max-width: 14ch;
-    font-size: var(--text-display);
+    font-size: min(var(--text-display), 6svh);
     line-height: 1;
     letter-spacing: -0.035em;
   }
 
   .hero__role {
     max-width: 36ch;
-    margin-top: 1.75rem;
+    margin-top: min(1.75rem, 3svh);
     font-size: var(--text-lead);
     line-height: 1.45;
   }
@@ -88,25 +89,55 @@ import HeroTraces from "./figures/HeroTraces.astro";
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-top: 2.25rem;
+    margin-top: min(2.25rem, 3.6svh);
   }
 
   .hero__availability {
-    margin-top: 1.5rem;
+    margin-top: min(1.5rem, 2.4svh);
     font-size: var(--text-small);
   }
 
+  @media (max-width: 27rem) {
+    .hero__actions {
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    .hero__actions .button {
+      flex: 1 1 auto;
+      padding-inline: 0.5rem;
+      font-size: 0.9375rem;
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 63.99rem) and (max-height: 30rem) {
+    h1 {
+      max-width: 24ch;
+      font-size: min(var(--text-display), 9.5svh);
+    }
+
+    .hero__role {
+      max-width: 72ch;
+      font-size: 1rem;
+    }
+  }
+
   @media (min-width: 64rem) {
-    .hero {
-      min-height: 100svh;
+    .hero__stage {
+      position: absolute;
+      inset: 0;
     }
 
     .hero__stage :global(.hero-traces) {
+      top: auto;
+      bottom: 0;
       width: min(50%, 45rem);
       height: auto;
     }
 
     .hero__copy {
+      flex: 1;
       padding-block: 0.5rem 5.75rem;
     }
 
@@ -116,15 +147,6 @@ import HeroTraces from "./figures/HeroTraces.astro";
 
     .hero__role {
       max-width: min(41ch, 45vw);
-      margin-top: min(1.75rem, 3svh);
-    }
-
-    .hero__actions {
-      margin-top: min(2.25rem, 3.6svh);
-    }
-
-    .hero__availability {
-      margin-top: min(1.5rem, 2.4svh);
     }
   }
 
