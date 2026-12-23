@@ -1,4 +1,4 @@
-import { ACT_COUNT, actOf, type StoryMoment, tell } from './hero-planet/story/story';
+import { isClosing, type StoryMoment, tell } from './hero-planet/story/story';
 
 interface PlanetStoryProps {
   moment: StoryMoment;
@@ -7,7 +7,8 @@ interface PlanetStoryProps {
   onTogglePause: () => void;
 }
 
-const ACTS = Array.from({ length: ACT_COUNT }, (_, index) => index + 1);
+const PAUSE_ICON = 'M4 2h3v12H4zM9 2h3v12H9z';
+const PLAY_ICON = 'M4 2l10 6-10 6z';
 
 export default function PlanetStory({
   moment,
@@ -15,33 +16,24 @@ export default function PlanetStory({
   onSignal,
   onTogglePause,
 }: PlanetStoryProps) {
-  const reached = actOf(moment.chapter);
-  const isAnswering = moment.chapter === 'answer';
   return (
-    <div className="shell planet-story">
-      <fieldset aria-label="Story of the planet" className="planet-story__panel">
-        <div className="planet-story__acts" aria-hidden="true">
-          {ACTS.map((act) => (
-            <span key={act} data-reached={act <= reached} />
-          ))}
-        </div>
-        <p key={moment.chapter} className="planet-story__line">
-          {tell(moment)}
-        </p>
-        <div className="planet-story__controls">
-          <button
-            type="button"
-            data-inviting={moment.chapter === 'contact'}
-            disabled={isPaused || isAnswering}
-            onClick={onSignal}
-          >
-            Send a signal
-          </button>
-          <button type="button" onClick={onTogglePause}>
-            {isPaused ? 'Play' : 'Pause'}
-          </button>
-        </div>
-      </fieldset>
+    <div className="shell planet-story" data-closing={isClosing(moment.chapter)}>
+      <p key={moment.chapter} className="planet-story__line">
+        {tell(moment)}
+      </p>
+      <button type="button" className="planet-story__signal" disabled={isPaused} onClick={onSignal}>
+        Send a signal
+      </button>
+      <button
+        type="button"
+        className="planet-story__pause"
+        aria-label={isPaused ? 'Play the planet animation' : 'Pause the planet animation'}
+        onClick={onTogglePause}
+      >
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+          <path d={isPaused ? PLAY_ICON : PAUSE_ICON} />
+        </svg>
+      </button>
     </div>
   );
 }

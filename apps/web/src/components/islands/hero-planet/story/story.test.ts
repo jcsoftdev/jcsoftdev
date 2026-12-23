@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_BEACONS, recallBeacons, rememberBeacons } from './beacon-memory';
-import { chapterAt, tell } from './story';
+import { type Chapter, chapterAt, isClosing, tell } from './story';
 
 const firstVisit = { isReturning: false, isAnswering: false, hasAnswered: false };
 
@@ -26,6 +26,15 @@ describe('chapterAt', () => {
     expect(chapterAt(back)).toBe('return');
     expect(chapterAt({ ...back, hasAnswered: true, isAnswering: true })).toBe('answer');
   });
+});
+
+it.each<[Chapter, boolean]>([
+  ['contact', false],
+  ['answer', false],
+  ['beacon', true],
+  ['return', true],
+])('knows whether %s closes the story', (chapter, closes) => {
+  expect(isClosing(chapter)).toBe(closes);
 });
 
 it('reports how many inhabitants heard the call', () => {

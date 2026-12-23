@@ -37,20 +37,10 @@ export function chapterAt({ seconds, isReturning, isAnswering, hasAnswered }: St
   return TIMELINE.find(({ startsAt }) => seconds >= startsAt)?.chapter ?? 'power';
 }
 
-const ACTS: Record<Chapter, number> = {
-  power: 1,
-  life: 2,
-  homes: 3,
-  launch: 4,
-  contact: 5,
-  answer: 6,
-  beacon: 6,
-  return: 6,
-};
-export const ACT_COUNT = 6;
+const CLOSING_CHAPTERS: ReadonlySet<Chapter> = new Set(['beacon', 'return']);
 
-export function actOf(chapter: Chapter): number {
-  return ACTS[chapter];
+export function isClosing(chapter: Chapter): boolean {
+  return CLOSING_CHAPTERS.has(chapter);
 }
 
 export function tell({ chapter, heardBy }: StoryMoment): string {
@@ -59,7 +49,7 @@ export function tell({ chapter, heardBy }: StoryMoment): string {
     life: 'Then the current learned to live.',
     homes: 'They gather energy and carry it home to light their windows.',
     launch: 'They launched a satellite to find someone else.',
-    contact: 'It found you. Will you answer?',
+    contact: 'It found you. Click the planet to answer.',
     answer: `${heardBy} of them heard you and are on their way.`,
     beacon: 'They will keep your beacon lit, so you can find them again.',
     return: 'You came back. Your beacon is still lit.',

@@ -182,37 +182,10 @@ import HeroTraces from "./figures/HeroTraces.astro";
     position: absolute;
     inset: auto 0 1.25rem;
     z-index: 2;
-    pointer-events: none;
-    animation: planet-story-in 700ms var(--ease-out-expo) both;
-  }
-
-  .planet-story__panel {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
     align-items: center;
-    gap: 0.5rem 1.5rem;
-    width: min(100%, 36rem);
-    pointer-events: auto;
-  }
-
-  .planet-story__acts {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 0.25rem;
-  }
-
-  .planet-story__acts span {
-    height: 2px;
-    background: linear-gradient(var(--color-accent) 0 0) no-repeat
-      var(--color-board-line);
-    background-size: 0% 100%;
-    transition: background-size 900ms var(--ease-out-expo);
-  }
-
-  .planet-story__acts span[data-reached="true"] {
-    background-size: 100% 100%;
+    gap: 0.75rem;
+    pointer-events: none;
   }
 
   .planet-story__line {
@@ -223,44 +196,44 @@ import HeroTraces from "./figures/HeroTraces.astro";
     animation: planet-story-in 700ms var(--ease-out-expo) both;
   }
 
-  .planet-story__controls {
-    display: flex;
-    gap: 0.25rem;
+  .planet-story:where([data-closing="true"]) .planet-story__line {
+    animation:
+      planet-story-in 700ms var(--ease-out-expo) backwards,
+      planet-story-out 900ms 7s ease-out forwards;
   }
 
-  .planet-story__controls button {
+  .planet-story button {
+    min-width: 2.75rem;
     min-height: 2.75rem;
-    padding-inline: 0.75rem;
     border-radius: 4px;
+    color: var(--color-text-secondary);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .planet-story button:hover {
+    color: var(--color-text-primary);
+  }
+
+  .planet-story .planet-story__signal {
+    padding-inline: 0.75rem;
     color: var(--color-link);
     font-size: var(--text-small);
     font-weight: 600;
     white-space: nowrap;
-    cursor: pointer;
   }
 
-  .planet-story__controls button[data-inviting="true"] {
-    background: var(--color-accent);
-    color: var(--color-board);
+  .planet-story .planet-story__signal:not(:focus-visible) {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .planet-story__controls button[data-inviting="true"]:hover {
-    background: var(--color-board-text);
-    color: var(--color-board);
-  }
-
-  .planet-story__controls button:hover {
-    color: var(--color-text-primary);
-  }
-
-  .planet-story__controls button:disabled {
-    color: var(--color-text-muted);
-    cursor: default;
-  }
-
-  .planet-story__controls button:last-child {
-    width: 4.25rem;
-    color: var(--color-text-secondary);
+  .planet-story__pause {
+    display: grid;
+    place-items: center;
+    margin-right: -0.9375rem;
+    margin-left: auto;
   }
 
   @media (max-width: 63.99rem) {
@@ -271,20 +244,18 @@ import HeroTraces from "./figures/HeroTraces.astro";
     .planet-story {
       bottom: 0;
       padding-block: 3.5rem 0.75rem;
+    }
+
+    .planet-story::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
       background: linear-gradient(transparent, var(--color-board) 55%);
+      content: "";
     }
 
-    .planet-story__panel {
-      gap: 0.25rem 0.75rem;
-    }
-
-    .planet-story__controls button {
-      padding-inline: 0.625rem;
-    }
-
-    .planet-story__controls button:last-child {
-      width: 4rem;
-      margin-right: -0.625rem;
+    .planet-story:where([data-closing="true"])::before {
+      animation: planet-story-out 900ms 7s ease-out forwards;
     }
   }
 
@@ -306,17 +277,19 @@ import HeroTraces from "./figures/HeroTraces.astro";
     }
   }
 
+  @keyframes planet-story-out {
+    to {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .planet-story,
-    .planet-story__line {
+    .planet-story .planet-story__line,
+    .planet-story::before {
       animation: none;
     }
 
-    .planet-story__acts span {
-      transition: none;
-    }
-
-    .planet-story__controls {
+    .planet-story button {
       display: none;
     }
   }
