@@ -13,16 +13,18 @@ const links = [
   { label: "Experience", href: "/#experience" },
   { label: "Writing", href: "/blog" },
   { label: "Résumé", href: "/resume" },
-  { label: "Contact", href: "#contact" },
 ];
 ---
 
 <header data-site-chrome class:list={["site-header", onBoard && "on-board"]}>
   <div class="shell site-header__row">
     <a class="site-header__brand" href="/" aria-label="jcsoftdev — home">
-      jcsoftdev
+      <svg viewBox="0 0 11 30" aria-hidden="true">
+        <path d="M8 10V22.5C8 25.8 6 27.5 2.5 27.5"></path>
+        <circle cx="8" cy="3.5" r="2.75"></circle>
+      </svg><span>csoftdev</span>
     </a>
-    <nav aria-label="Main">
+    <nav id="site-nav" class="site-nav" aria-label="Main" popover>
       <ul role="list">
         {
           links.map(({ label, href }) => (
@@ -38,74 +40,230 @@ const links = [
         }
       </ul>
     </nav>
+    <a class="button button--quiet site-header__contact" href="#contact">
+      Contact
+    </a>
+    <button
+      type="button"
+      class="site-header__toggle"
+      popovertarget="site-nav"
+      aria-label="Menu"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 8H21"></path>
+        <path d="M3 16H21"></path>
+      </svg>
+    </button>
   </div>
 </header>
 
+<script>
+  import "../scripts/site-nav";
+</script>
+
 <style>
+  .site-header {
+    --header-ground: var(--color-background);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--header-ground);
+  }
+
+  .site-header.on-board {
+    --header-ground: var(--color-board);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .site-header {
+      animation: header-settle linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 5rem;
+    }
+  }
+
+  @keyframes header-settle {
+    from {
+      border-color: transparent;
+      background-color: transparent;
+    }
+  }
+
   .site-header__row {
     display: flex;
-    flex-wrap: wrap;
+    height: calc(var(--header-height) - 1px);
     align-items: center;
-    justify-content: space-between;
-    column-gap: 2rem;
-    min-height: var(--header-height);
-    padding-block: 1rem;
+    gap: 0.5rem;
   }
 
-  .site-header a {
+  .site-header__brand {
     display: inline-flex;
     min-height: 2.75rem;
-    align-items: center;
-    color: var(--color-text-secondary);
-  }
-
-  .site-header a:hover {
+    align-items: baseline;
+    gap: 0.125rem;
+    margin-right: auto;
     color: var(--color-text-primary);
-    text-decoration: underline;
-    text-underline-offset: 0.375em;
-  }
-
-  .site-header a[aria-current="page"] {
-    color: var(--color-text-primary);
-    text-decoration: underline;
-    text-decoration-color: var(--color-trace);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.5em;
-  }
-
-  .site-header .site-header__brand {
-    color: var(--color-text-primary);
-    font-size: 1.125rem;
+    font-size: 1.3125rem;
     font-weight: 700;
-    letter-spacing: -0.015em;
+    line-height: 2.75rem;
+    letter-spacing: -0.02em;
   }
 
-  ul {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: clamp(0.875rem, 0.4rem + 2vw, 2rem);
-    font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  .site-header__brand svg {
+    height: 1.3125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+    transform: translateY(0.3125rem);
   }
 
-  @media (min-width: 64rem) {
-    .site-header.on-board {
+  .site-header__brand circle {
+    fill: var(--color-trace);
+    stroke: none;
+  }
+
+  .site-nav a {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .site-nav a:hover,
+  .site-nav a[aria-current] {
+    color: var(--color-text-primary);
+  }
+
+  .site-header .site-header__contact {
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+  }
+
+  .site-header__toggle {
+    display: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.625rem;
+    place-items: center;
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+
+  .site-header__toggle svg {
+    width: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .site-header__toggle path {
+    transform-origin: center;
+    transition: transform 240ms var(--ease-out-expo);
+  }
+
+  .site-header:has(:popover-open) .site-header__toggle path:first-child {
+    transform: translateY(4px) rotate(45deg);
+  }
+
+  .site-header:has(:popover-open) .site-header__toggle path:last-child {
+    transform: translateY(-4px) rotate(-45deg);
+  }
+
+  @media (min-width: 48rem) {
+    .site-nav {
+      position: static;
+      display: block;
+      width: auto;
+      margin: 0 1rem 0 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      overflow: visible;
+    }
+
+    .site-nav ul {
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .site-nav a {
       position: relative;
-      z-index: 1;
-      background: transparent;
+      display: inline-flex;
+      min-height: 2.75rem;
+      align-items: center;
+      padding-inline: 0.875rem;
     }
 
-    .site-header.on-board a {
-      color: var(--color-text-primary);
+    .site-nav a::after {
+      position: absolute;
+      right: 0.875rem;
+      bottom: 0.4375rem;
+      left: 0.875rem;
+      height: 2px;
+      background: var(--color-trace);
+      content: "";
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 320ms var(--ease-out-expo);
+    }
+
+    .site-nav a[aria-current]::after {
+      transform: none;
     }
   }
 
-  @media (max-width: 39.99rem) {
-    nav {
-      width: 100%;
+  @media (max-width: 47.99rem) {
+    .site-header__toggle {
+      display: grid;
     }
 
-    ul {
-      justify-content: space-between;
+    .site-header:has(:popover-open) {
+      animation: none;
+    }
+
+    .site-nav {
+      position: fixed;
+      inset: var(--header-height) 0 auto;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 0.25rem var(--gutter) 0.5rem;
+      border: 0;
+      border-bottom: 1px solid var(--color-border);
+      background: var(--header-ground);
+      color: inherit;
+    }
+
+    .site-nav::backdrop {
+      top: var(--header-height, 4.5rem);
+      background: rgb(0 0 0 / 0.6);
+    }
+
+    .site-nav li + li {
+      border-top: 1px solid var(--color-border);
+    }
+
+    .site-nav a {
+      display: flex;
+      min-height: 3.75rem;
+      align-items: center;
+      color: var(--color-text-primary);
+      font-size: 1.375rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .site-nav a[aria-current] {
+      color: var(--color-link);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-nav a::after,
+    .site-header__toggle path {
+      transition: none;
     }
   }
 </style>

@@ -101,7 +101,7 @@
 
   .post__toc {
     position: sticky;
-    top: 2rem;
+    top: calc(var(--header-height) + 2rem);
     display: block;
     grid-column: 1 / span 3;
     align-self: start;

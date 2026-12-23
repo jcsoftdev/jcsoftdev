@@ -32,6 +32,8 @@ import HeroTraces from "./figures/HeroTraces.astro";
     position: relative;
     isolation: isolate;
     overflow: hidden;
+    margin-top: calc(-1 * var(--header-height));
+    padding-top: var(--header-height);
   }
 
   .hero__stage {
@@ -82,11 +84,6 @@ import HeroTraces from "./figures/HeroTraces.astro";
   }
 
   @media (min-width: 64rem) {
-    .hero {
-      margin-top: calc(-1 * var(--header-height));
-      padding-top: var(--header-height);
-    }
-
     .hero__stage :global(.hero-traces) {
       width: min(50%, 45rem);
       height: auto;
