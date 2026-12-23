@@ -58,7 +58,7 @@ const jsonLd = [
   ]}
   jsonLd={jsonLd}
 >
-  <main class="resume mx-auto w-full max-w-[54rem] px-6 py-16 lg:px-8">
+  <main class="resume shell">
     {
       /* Icon sprites — referenced by the static contact rows and by the ones the
         print script injects, so both look the same. */
@@ -87,6 +87,13 @@ const jsonLd = [
           stroke="currentColor"
           stroke-width="2"></path>
       </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <path
+          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c6 6 6 14 0 20M12 2c-6 6-6 14 0 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"></path>
+      </symbol>
       <symbol id="i-linkedin" viewBox="0 0 24 24">
         <path
           d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3zM10 9h3.8v1.7h.1a4.2 4.2 0 0 1 3.8-2c4 0 4.8 2.6 4.8 6.1V21h-4v-5.5c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21h-4z"
@@ -100,7 +107,7 @@ const jsonLd = [
     </svg>
 
     <header class="cv-head">
-      <h1 class="cv-name">Juan Carlos Valencia López</h1>
+      <h1 class="cv-name section-title">Juan Carlos Valencia López</h1>
       <p class="cv-title">Senior Software Engineer</p>
       <p class="cv-company">Node.js &amp; Python &amp; Go + React &amp; Vue</p>
 
@@ -129,25 +136,17 @@ const jsonLd = [
         </li>
         <li class="cv-screen-only">
           <svg class="cv-icon" aria-hidden="true"
-            ><use href="#i-mail"></use></svg
+            ><use href="#i-globe"></use></svg
           >
           <a href={SITE_URL}>jcsoftdev.com</a>
         </li>
       </ul>
 
-      <div class="no-print mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button
-          type="button"
-          data-download-cv
-          class="inline-flex items-center gap-2 rounded-md bg-[color:var(--color-accent)] px-5 py-2.5 font-sans text-sm font-semibold text-[oklch(0.10_0_0)] outline-none transition-[filter,box-shadow] duration-[var(--duration-fast)] hover:brightness-110 hover:shadow-[0_8px_32px_-8px_var(--color-accent-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--color-bg)]"
-        >
+      <div class="cv-actions no-print">
+        <button type="button" data-download-cv class="button">
           Download PDF
-          <span aria-hidden="true">↓</span>
         </button>
-        <p class="font-mono text-xs text-[color:var(--color-text-muted)]">
-          Or press <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>P</kbd>. The PDF adds a
-          phone number and direct email kept off this page.
-        </p>
+        <p>The PDF adds a phone number and direct email kept off this page.</p>
       </div>
     </header>
 
@@ -157,7 +156,7 @@ const jsonLd = [
     </section>
 
     <section class="cv-section break-inside-avoid">
-      <h2 class="cv-h2 cv-h2--caps">Highlights</h2>
+      <h2 class="cv-h2">Highlights</h2>
       <ul class="cv-bullets">
         {
           HIGHLIGHTS.map(({ label, value }) => (
@@ -170,14 +169,14 @@ const jsonLd = [
     </section>
 
     <section class="cv-section break-inside-avoid">
-      <h2 class="cv-h2 cv-h2--caps">Where I add the most value</h2>
+      <h2 class="cv-h2">Where I add the most value</h2>
       <ul class="cv-competencies">
         {STRENGTHS.map((item) => <li>{item}</li>)}
       </ul>
     </section>
 
     <section class="cv-section">
-      <h2 class="cv-h2 cv-h2--caps">Tech stack</h2>
+      <h2 class="cv-h2">Tech stack</h2>
       <dl class="cv-skills">
         {
           TECH_STACK.map(({ label, value }) => (
@@ -191,7 +190,7 @@ const jsonLd = [
     </section>
 
     <section class="cv-section">
-      <h2 class="cv-h2 cv-h2--caps">Experience</h2>
+      <h2 class="cv-h2">Experience</h2>
       <ol class="cv-roles">
         {
           EXPERIENCE.map((role) => (
@@ -219,12 +218,11 @@ const jsonLd = [
                 <ol class="cv-projects">
                   {role.projects.map((project) => (
                     <li>
-                      <p class="cv-label">{project.label}</p>
                       <div class="cv-project-head">
                         <h3 class="cv-project-title">{project.name}</h3>
                       </div>
                       <p class="cv-stack">{project.stack}</p>
-                      <p class="cv-body cv-body--italic">{project.summary}</p>
+                      <p class="cv-body cv-body--summary">{project.summary}</p>
                       <ul class="cv-bullets">
                         {project.bullets.map((b) => (
                           <li class="break-inside-avoid">{b}</li>
@@ -241,7 +239,7 @@ const jsonLd = [
     </section>
 
     <section class="cv-section break-inside-avoid">
-      <h2 class="cv-h2 cv-h2--caps">Education</h2>
+      <h2 class="cv-h2">Education</h2>
       <div class="cv-education">
         <div>
           <h3 class="cv-edu-degree">{EDUCATION.degree}</h3>
@@ -249,7 +247,7 @@ const jsonLd = [
           <p class="cv-body">{EDUCATION.detail}</p>
         </div>
         <div>
-          <p class="cv-h2 cv-h2--caps cv-h2--sub">Courses &amp; Languages</p>
+          <p class="cv-h2 cv-h2--sub">Courses &amp; Languages</p>
           <ul class="cv-competencies cv-competencies--single">
             {COURSES_AND_LANGUAGES.map((c) => <li>{c}</li>)}
           </ul>
@@ -364,434 +362,395 @@ const jsonLd = [
 </script>
 
 <style is:global>
-  /* The layout mirrors the CV PDF this page is the web copy of: no rules under
-     the section headings, a serif for names and titles, monospace for dates and
-     stack lines, em-dash bullets against a hairline, and italic project
-     summaries. Print then reproduces the document rather than reinterpreting it.
-
-     The site ships no serif — Geist is the only family loaded — so the CV serif
-     comes from system faces. Nothing is downloaded for it, and it degrades to
-     Georgia, which every target platform has. */
   .resume {
-    --cv-serif:
-      "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
-      serif;
-  }
-
-  .cv-name {
-    font-family: var(--cv-serif);
-    font-size: 1.9rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--color-text-primary);
+    padding-block: clamp(2rem, 1rem + 5vw, 5rem) var(--section-space);
   }
 
   .cv-title {
-    margin-top: 0.15rem;
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
-    font-weight: 600;
+    margin-top: 1rem;
     color: var(--color-text-primary);
+    font-size: var(--text-lead);
+    font-weight: 600;
+  }
+
+  .cv-head .cv-company {
+    color: var(--color-text-secondary);
+    font-size: var(--text-lead);
   }
 
   .cv-contact {
-    margin-top: 1.15rem;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.4rem 2rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--color-accent);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    margin-top: 1.5rem;
   }
+
   .cv-contact li {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.5rem;
   }
+
   .cv-contact a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .cv-contact a:hover {
+    color: var(--color-link);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
+
   .cv-icon {
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 1rem;
+    height: 1rem;
     flex-shrink: 0;
     fill: currentColor;
     color: var(--color-text-muted);
   }
 
-  .cv-section {
-    margin-top: 2.25rem;
+  .cv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 2rem;
   }
 
-  /* No border. The PDF separates sections with space, and a rule under every
-     heading reads as a form rather than a document. */
-  .cv-h2 {
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-  }
-  .cv-h2--caps {
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  .cv-h2--sub {
-    font-size: 0.7rem;
+  .cv-actions p {
+    max-width: 40ch;
     color: var(--color-text-muted);
+    font-size: var(--text-small);
+    line-height: 1.45;
+  }
+
+  .cv-section {
+    display: grid;
+    row-gap: 1rem;
+    margin-top: clamp(3.5rem, 2.5rem + 3vw, 5.5rem);
+  }
+
+  .cv-h2 {
+    color: var(--color-text-primary);
+    font-size: var(--text-title);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .cv-h2--sub {
+    font-size: 1.125rem;
+    letter-spacing: 0;
   }
 
   .cv-body {
-    margin-top: 0.55rem;
-    font-size: 0.9rem;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
-  }
-  .cv-body--italic {
-    font-style: italic;
+    max-width: 70ch;
   }
 
   .cv-skills {
-    margin-top: 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-  }
-  .cv-skill-row {
     display: grid;
-    gap: 0.15rem 1.5rem;
-  }
-  @media (min-width: 640px) {
-    .cv-skill-row {
-      grid-template-columns: 150px minmax(0, 1fr);
-    }
-  }
-  .cv-skill-row dt {
-    font-family: var(--font-sans);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-  .cv-skill-row dd {
-    font-size: 0.9rem;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
+    gap: 0.75rem;
+    margin: 0;
   }
 
-  /* Multi-column rather than grid: the PDF fills the left column top to bottom
-     before starting the right one, and a two-column grid interleaves instead —
-     item 2 lands beside item 1, not under it. */
+  .cv-skill-row {
+    display: grid;
+    gap: 0 1.5rem;
+  }
+
+  .cv-skill-row dt {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+
+  .cv-skill-row dd {
+    max-width: var(--measure);
+    margin: 0;
+  }
+
   .cv-competencies {
-    margin-top: 0.85rem;
-    font-size: 0.9rem;
-    line-height: 1.55;
-    color: var(--color-text-secondary);
-  }
-  @media (min-width: 640px) {
-    .cv-competencies {
-      columns: 2;
-      column-gap: 2.5rem;
-    }
-  }
-  .cv-competencies--single {
-    columns: 1 !important;
-    margin-top: 0.55rem;
-  }
-  .cv-competencies li {
-    padding-left: 1.2rem;
-    text-indent: -1.2rem;
-    break-inside: avoid;
-    margin-bottom: 0.5rem;
-  }
-  .cv-competencies li::before {
-    content: "—\00a0";
-    color: var(--color-text-faint);
+    display: grid;
+    gap: 0.5rem 2.5rem;
   }
 
   .cv-roles {
-    margin-top: 1.1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
-  /* The bullet marker beside each role, as printed. */
-  .cv-role {
-    position: relative;
-    padding-left: 1.1rem;
-  }
-  .cv-role::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.45rem;
-    width: 0.32rem;
-    height: 0.32rem;
-    border-radius: 9999px;
-    background: var(--color-text-primary);
+    display: grid;
+    gap: 4rem;
   }
 
-  .cv-role-head,
-  .cv-project-head {
+  .cv-role-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.25rem 1.5rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
   }
 
-  .cv-role-title {
-    font-family: var(--cv-serif);
-    font-size: 1.1rem;
-    font-weight: 700;
+  .cv-role-title,
+  .cv-role .cv-company {
+    display: inline;
     color: var(--color-text-primary);
-  }
-  .cv-company {
-    font-family: var(--font-sans);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--color-text-primary);
+    font-size: 1.25rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
   }
 
   .cv-date {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
     color: var(--color-text-muted);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    text-transform: capitalize;
     white-space: nowrap;
   }
 
   .cv-stack {
-    margin-top: 0.35rem;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.65;
+    max-width: 74ch;
     color: var(--color-text-muted);
-  }
-
-  .cv-label {
-    font-family: var(--font-sans);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--color-text-faint);
-    margin-bottom: 0.2rem;
+    font-size: var(--text-small);
+    line-height: 1.55;
   }
 
   .cv-projects {
-    margin-top: 1.4rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
+    display: grid;
+    gap: 2.75rem;
+    margin-top: 2.25rem;
   }
+
   .cv-project-title {
-    font-family: var(--cv-serif);
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .cv-body--summary {
+    margin-top: 0.5rem;
     color: var(--color-text-primary);
   }
 
-  /* Bullets hang off a hairline, matching the rule the PDF runs down the left
-     of every bullet block. */
   .cv-bullets {
-    margin-top: 0.7rem;
-    margin-left: 0.15rem;
-    padding-left: 1.3rem;
-    border-left: 1px solid var(--color-border-soft);
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    font-size: 0.9rem;
-    line-height: 1.55;
-    color: var(--color-text-secondary);
+    display: grid;
+    gap: 0.5rem;
+    max-width: 72ch;
+    padding-left: 1.125rem;
+    list-style: disc;
   }
-  .cv-bullets li {
-    padding-left: 1.2rem;
-    text-indent: -1.2rem;
+
+  .cv-bullets li::marker {
+    color: var(--color-trace);
   }
-  .cv-bullets li::before {
-    content: "—\00a0";
-    color: var(--color-text-faint);
+
+  .cv-role .cv-bullets {
+    margin-top: 0.875rem;
   }
 
   .cv-education {
-    margin-top: 0.85rem;
     display: grid;
-    gap: 1.5rem 2.5rem;
+    gap: 2rem 2.5rem;
   }
-  @media (min-width: 640px) {
+
+  .cv-edu-degree {
+    font-size: 1.125rem;
+  }
+
+  @media (min-width: 48rem) {
+    .cv-competencies,
     .cv-education {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-  }
-  .cv-edu-degree {
-    font-family: var(--cv-serif);
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-  }
-  .cv-edu-school {
-    font-family: var(--font-sans);
-    font-size: 0.82rem;
-    color: var(--color-text-muted);
+
+    .cv-competencies--single {
+      grid-template-columns: 1fr;
+    }
+
+    .cv-skill-row {
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
   }
 
-  /* Print: single column, ink-friendly, no site chrome. Deliberately overrides
-     the dark theme — a dark-background PDF is unusable and burns toner. */
+  @media (min-width: 60rem) {
+    .cv-section {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 2rem;
+    }
+
+    .cv-section > * {
+      grid-column: 5 / -1;
+    }
+
+    .cv-section > .cv-h2 {
+      grid-row: 1;
+      grid-column: 1 / span 4;
+    }
+  }
+
   @media print {
-    /* 19mm ≈ 54pt, measured off the source PDF: its name baseline starts at
-       x=54 and y=54 on Letter. Matching the margin is what makes every other
-       measurement comparable. */
     @page {
-      margin: 19mm;
+      margin: 17mm 19mm;
     }
 
     :root {
+      --font-sans: Arial, "Liberation Sans", Helvetica, sans-serif;
       --color-text-primary: #111;
       --color-text-secondary: #2b2b2b;
-      --color-text-muted: #5c6b7a;
-      --color-text-faint: #8a99a8;
-      --color-accent: #3f5f80;
-      --color-border-soft: #d5dbe1;
+      --color-text-muted: #56626c;
+      --color-border: #d5dbe1;
+      --color-link: #111;
+      --color-trace: #56626c;
     }
-
-    html,
-    body {
-      background: #fff !important;
-      color: #111 !important;
-    }
-
-    /* Site chrome is hidden globally in global.css — every page can be printed,
-       not just this one. */
 
     .resume {
       max-width: none;
       padding: 0;
+      font-size: 9.2pt;
+      line-height: 1.42;
     }
 
-    /* Sized in points against the source PDF. The screen sizes are tuned for a
-       reading column; on Letter they ran the document to nine pages against the
-       original's six, which is a different artifact, not a rendering of it. */
-    .cv-name {
-      font-size: 21.6pt;
-    }
-    .cv-title {
-      font-size: 10pt;
-    }
-    /* The domain address and the site link are not on the printed CV; the two
-       injected rows take their place, in the order the PDF prints them. */
     .cv-screen-only {
       display: none !important;
     }
 
+    .cv-name {
+      font-size: 21pt;
+    }
+
+    .cv-title,
+    .cv-head .cv-company {
+      margin-top: 2pt;
+      font-size: 10pt;
+    }
+
     .cv-contact {
-      margin-top: 0.7rem;
-      gap: 0.25rem 1.5rem;
-      font-size: 7.6pt;
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 2pt 28pt;
+      margin-top: 8pt;
+      font-size: 8.6pt;
     }
+
+    .cv-contact a {
+      text-decoration: none;
+    }
+
     .cv-icon {
-      width: 10pt;
-      height: 10pt;
+      width: 9pt;
+      height: 9pt;
     }
+
     .cv-section {
-      margin-top: 1.5rem;
+      display: block;
+      margin-top: 15pt;
     }
+
     .cv-h2 {
-      font-size: 8.8pt;
+      margin-bottom: 5pt;
+      break-after: avoid;
+      font-size: 11.5pt;
+      letter-spacing: -0.01em;
     }
-    .cv-h2--sub {
-      font-size: 7.6pt;
+
+    .cv-h2--sub,
+    .cv-project-title,
+    .cv-edu-degree {
+      font-size: 10pt;
     }
-    /* Sizes tuned by measuring rendered text WIDTH against the source PDF —
-       same string, same nominal size — rather than line-box height, which
-       varies with the font's ascent and descent and misreads badly across two
-       different families. */
+
     .cv-body,
+    .cv-skill-row dt,
     .cv-skill-row dd,
     .cv-competencies,
     .cv-bullets {
-      font-size: 9.4pt;
+      max-width: none;
+      font-size: 9.2pt;
       line-height: 1.42;
     }
-    .cv-body {
-      margin-top: 0.35rem;
+
+    .cv-body + .cv-body {
+      margin-top: 4pt;
     }
+
     .cv-skills {
-      margin-top: 0.55rem;
-      gap: 0.5rem;
+      gap: 3pt;
     }
+
     .cv-skill-row {
-      grid-template-columns: 130px minmax(0, 1fr);
+      grid-template-columns: 118pt minmax(0, 1fr);
     }
-    .cv-skill-row dt {
-      font-size: 9.2pt;
-    }
+
     .cv-competencies {
-      margin-top: 0.55rem;
-      columns: 2;
-      column-gap: 2rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5pt 20pt;
     }
-    .cv-competencies li {
-      margin-bottom: 0.3rem;
+
+    .cv-competencies--single {
+      grid-template-columns: 1fr;
     }
-    .cv-roles {
-      margin-top: 0.7rem;
-      gap: 1.25rem;
-    }
-    .cv-role-title {
-      font-size: 12pt;
-    }
-    .cv-company {
-      font-size: 9pt;
-    }
-    .cv-project-title {
-      font-size: 10.5pt;
-    }
-    .cv-date {
-      font-size: 7.6pt;
-    }
-    .cv-stack {
-      margin-top: 0.2rem;
-      font-size: 7.2pt;
-      line-height: 1.5;
-    }
-    .cv-projects {
-      margin-top: 0.85rem;
-      gap: 1rem;
-    }
-    .cv-bullets {
-      margin-top: 0.45rem;
-      gap: 0.3rem;
-    }
+
     .cv-education {
-      margin-top: 0.55rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 20pt;
     }
-    .cv-edu-degree {
-      font-size: 10.5pt;
+
+    .cv-roles {
+      display: block;
     }
-    .cv-edu-school {
-      font-size: 8.4pt;
+
+    .cv-role + .cv-role {
+      margin-top: 15pt;
+    }
+
+    .cv-role-head {
+      flex-wrap: nowrap;
+      margin-bottom: 4pt;
+      padding-bottom: 3pt;
+      break-after: avoid;
+    }
+
+    .cv-role-title,
+    .cv-role .cv-company {
+      font-size: 11pt;
+    }
+
+    .cv-date,
+    .cv-stack {
+      font-size: 8.2pt;
+      line-height: 1.4;
+    }
+
+    .cv-stack {
+      max-width: none;
+    }
+
+    .cv-projects {
+      display: block;
+      margin-top: 9pt;
+    }
+
+    .cv-projects > li + li {
+      margin-top: 11pt;
+    }
+
+    .cv-project-head {
+      break-after: avoid;
+    }
+
+    .cv-body--summary {
+      margin-top: 2pt;
+    }
+
+    .cv-bullets {
+      display: block;
+      padding-left: 11pt;
+    }
+
+    .cv-role .cv-bullets {
+      margin-top: 3pt;
+    }
+
+    .cv-bullets li {
+      margin-top: 2pt;
     }
 
     .break-inside-avoid {
       break-inside: avoid;
-    }
-
-    /* A role should not be orphaned from the engagement list under it. */
-    .cv-role-head,
-    .cv-project-head {
-      break-after: avoid;
-    }
-    .cv-h2 {
-      break-after: avoid;
-    }
-
-    a {
-      color: inherit !important;
-      text-decoration: none;
     }
   }
 </style>
