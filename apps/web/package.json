@@ -30,8 +30,7 @@
     "react-dom": "^19.2.6",
     "satori": "^0.26.0",
     "sharp": "^0.34.2",
-    "tailwindcss": "^4.1.7",
-    "three": "^0.184.0"
+    "tailwindcss": "^4.1.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
@@ -41,7 +40,6 @@
     "@testing-library/user-event": "^14.6.1",
     "@types/react": "^19.2.3",
     "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.184.1",
     "@vitejs/plugin-react": "^4.5.0",
     "jsdom": "^29.1.1",
     "typescript": "^5.8.3",
