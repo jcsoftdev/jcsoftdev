@@ -188,7 +188,7 @@ jobs:
   # In CI, MinIO is started via docker run inline. In local dev, use pnpm dev.
   e2e:
     name: E2E (Playwright — non-blocking)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     continue-on-error: true
     services:
       postgres:
@@ -228,6 +228,9 @@ jobs:
       MINIO_ACCESS_KEY: "minioadmin"
       MINIO_SECRET_KEY: "minioadmin"
       MINIO_PUBLIC_URL: "http://localhost:9000"
+      ADMIN_EMAILS: "hello@jcsoftdev.com"
+      PUBLIC_API_URL: "http://localhost:3000"
+      VITE_API_URL: "http://localhost:3000"
       # Admin SPA URL for Playwright
       ADMIN_URL: "http://localhost:5173"
       # Web public URL for Playwright
