@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultExpandedIndexes, splitSummary } from './summary-bullets.js';
+import { splitSummary } from './summary-bullets.js';
 
 describe('splitSummary', () => {
   it('separates the lead-in from the list items', () => {
@@ -19,20 +19,5 @@ describe('splitSummary', () => {
 
   it('handles null', () => {
     expect(splitSummary(null)).toEqual({ intro: '', bullets: [] });
-  });
-});
-
-describe('defaultExpandedIndexes', () => {
-  it('collapses the three oldest of five roles', () => {
-    expect(defaultExpandedIndexes(5)).toEqual([0, 1]);
-  });
-
-  it('always keeps the newest role expanded', () => {
-    expect(defaultExpandedIndexes(3)).toEqual([0]);
-    expect(defaultExpandedIndexes(1)).toEqual([0]);
-  });
-
-  it('expands nothing for an empty list', () => {
-    expect(defaultExpandedIndexes(0)).toEqual([]);
   });
 });

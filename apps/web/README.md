@@ -17,11 +17,11 @@ Site starts on `http://localhost:4321`.
 ## Architecture
 
 - **Output mode**: SSR (`output: 'server'`) with Node adapter (standalone)
-- **Islands**: React components with `client:load` / `client:visible` directives
+- **Islands**: one React island, the hero planet; everything else is server-rendered HTML with small vanilla scripts
 - **Transitions**: Astro View Transitions via `<ClientRouter />`
 - **Speculation Rules**: Prerendering for all non-admin routes
 - **Styling**: Tailwind v4 via `@tailwindcss/vite` plugin
-- **Animations**: GSAP + Lenis via `@jcsoftdev/animations` (loaded in React islands only)
+- **Motion**: CSS only. The figure traces draw with `animation-timeline: view()` and stay drawn where it is unsupported or motion is reduced
 
 ## Pages
 
@@ -35,32 +35,17 @@ Site starts on `http://localhost:4321`.
 
 | Island | Directive | Description |
 |---|---|---|
-| `HeroIsland.tsx` | `client:load` | Home hero section with GSAP fade + Lenis scroll |
-| `HeroMesh.tsx` | `client:load` | WebGL/Three.js hero planet mesh; reduced-motion and coarse-pointer both fall back to the cheap render pipeline |
-| `ExperienceIsland.tsx` | `client:visible` | Work experience cards; `createExperienceFadeUpTimeline` on mount |
-| `ProjectsGrid.tsx` | `client:visible` | Project cards grid (home page) |
+| `HeroIsland.tsx` | `client:media` | Decides whether the device gets the planet (`webgl-gate`) and mounts it once the page has loaded and is idle |
+| `HeroMesh.tsx` | lazy import | Circuit planet drawn by a single WebGL2 shader (about 12 KB gzip), in its own chunk |
 
-Islands use `client:load` (above-fold) or `client:visible` (below-fold, intersection observer) per ADR-15. All animation factories are pre-wrapped with `createReducedMotionSafe` — no GSAP timelines start when `prefers-reduced-motion: reduce` is set.
+The hero copy is static HTML in `Hero.astro`. Devices that skip the planet keep the drawn traces of `HeroTraces.astro`.
 
-## UI Component Library (`src/components/ui/`)
+## Design
 
-Atomic design system components. All use CSS custom property tokens from `global.css` via inline `var(--token)` references. No hardcoded colors.
-
-| Component | Description |
-|---|---|
-| `Badge.astro` | Pill-shaped label; variants: `solid`, `ghost`, `accent`; sizes: `sm`, `md`; font-mono |
-| `Button.astro` | CTA element; renders `<a>` when `href` is set, `<button>` otherwise; variants: `primary`, `ghost`, `link`; sizes: `md`, `lg` |
-| `Card.astro` | Surface container with border and radius; optional `hover` prop (lift + glow on hover) |
-| `Container.astro` | Max-width wrapper (`--container-max`) with auto inline margins |
-| `ErrorCard.astro` | Alert card with danger border, warning icon, title + message + optional retryHint/retryHref |
-| `Heading.astro` | Semantic heading (h1–h6) with `display`, `h1`, `h2`, `h3` visual variants; Geist Sans display font |
-| `Link.astro` | Smart link; auto-detects external URLs and adds `target="_blank" rel="noopener noreferrer"` + external icon |
-| `Mono.astro` | Inline `<span>` in Geist Mono; optional `accent` color prop |
-| `NoiseTexture.astro` | Fixed SVG feTurbulence noise overlay (decorative, `mix-blend-mode: overlay`, `opacity: 0.04`) |
-| `OrbBackground.astro` | Radial violet gradient orb; positions: `top-right`, `top-left`, `center`, `bottom-right`, `bottom-left` |
-| `Section.astro` | Semantic `<section>` with `padding-block: var(--section-y)`; optional `numbered` prop + named `header` slot |
-| `SectionHeader.astro` | Zero-padded section number + eyebrow label + heading; used with `Section numbered` |
-| `Text.astro` | Body text `<p>`; variants: `body`, `lead`, `muted`, `eyebrow` |
+- **Tokens** live in `src/styles/global.css`. `--color-accent` (copper) is the same in both themes because the hero and the footer stay on the dark board ground; use `--color-link` and `--color-trace` on the page ground. `.on-board` remaps the text tokens for the dark ground.
+- **Type** is Schibsted Grotesk (variable, latin subset, OFL), the only preloaded font. Geist Mono loads only where code appears.
+- **Figures** in `src/components/figures/` draw how each lead project works. Their numbers must exist in the project record; `case-studies.test.ts` checks the copy.
+- **Case study copy** lives in `src/lib/case-studies.ts`, keyed by project slug. A project without copy there appears in the index.
 
 ## Testing
 

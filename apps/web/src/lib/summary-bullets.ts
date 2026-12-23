@@ -1,9 +1,3 @@
-/** Bullets shown before the rest collapse behind a "+N more" toggle. */
-export const VISIBLE_BULLETS = 2;
-
-/** Roles beyond this many oldest ones start collapsed. */
-const COLLAPSED_OLDEST = 3;
-
 export interface SplitSummary {
   /** Everything before the first list, as sanitized HTML. */
   intro: string;
@@ -26,14 +20,4 @@ export function splitSummary(html: string | null): SplitSummary {
   const intro = (listStart === -1 ? html : html.slice(0, listStart)).trim();
 
   return { intro, bullets };
-}
-
-/**
- * Indexes of roles that start expanded, given roles sorted newest first.
- *
- * The three oldest roles start collapsed; the newest always starts expanded.
- */
-export function defaultExpandedIndexes(count: number): number[] {
-  const keep = Math.max(1, count - COLLAPSED_OLDEST);
-  return Array.from({ length: Math.min(keep, count) }, (_, i) => i);
 }

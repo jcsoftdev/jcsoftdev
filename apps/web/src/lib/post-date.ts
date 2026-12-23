@@ -10,8 +10,3 @@ export function formatPostDate(iso: string | null | undefined): string | null {
     timeZone: 'UTC',
   });
 }
-
-/** Two-digit list numeral: 1 -> "01". */
-export function postNumeral(position: number): string {
-  return String(position).padStart(2, '0');
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPostDate, postNumeral } from './post-date';
+import { formatPostDate } from './post-date';
 
 describe('formatPostDate', () => {
   it('formats in UTC regardless of the local zone', () => {
@@ -9,12 +9,5 @@ describe('formatPostDate', () => {
   it('returns null for missing or invalid input', () => {
     expect(formatPostDate(null)).toBeNull();
     expect(formatPostDate('nope')).toBeNull();
-  });
-});
-
-describe('postNumeral', () => {
-  it('pads to two digits', () => {
-    expect(postNumeral(1)).toBe('01');
-    expect(postNumeral(12)).toBe('12');
   });
 });
