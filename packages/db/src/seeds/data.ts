@@ -214,9 +214,9 @@ export const seedProjects: NewProject[] = [
     slug: 'jcsoftdev-portfolio',
     name: 'jcsoftdev Portfolio',
     summary:
-      'This site! Astro 5 + Hono + React 19 monorepo with Drizzle, Valkey, MinIO, and a data-driven GSAP portfolio.',
+      'This site: an Astro 5 front end, a Hono API and a React 19 admin in one monorepo, with a planet drawn in plain WebGL2.',
     description:
-      'Personal portfolio + engineering blog. Astro SSR public site, Hono RPC API on Bun, React 19 admin SPA with TanStack Router. Powered by Drizzle ORM on Postgres, Valkey caching, isomorphic-dompurify-sanitized MDX, and reduced-motion-safe GSAP timelines.',
+      'Personal portfolio and engineering blog. Astro renders the public site on the server, a Hono RPC API runs on Bun, and the admin is a React 19 app with TanStack Router. Data lives in Postgres through Drizzle ORM, with Valkey as cache. Articles are sanitized before they are shown, and the planet on the home page is plain WebGL2 that respects reduced motion.',
     repoUrl: null,
     liveUrl: 'https://jcsoftdev.com',
     featuredOrder: null,
