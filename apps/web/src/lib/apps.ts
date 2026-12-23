@@ -46,7 +46,7 @@ export const APP_GROUPS: readonly AppGroup[] = [
         name: 'jtile',
         purpose:
           'Arranges the windows of your Mac side by side, with separate workspaces for home and each job.',
-        url: 'https://github.com/jcsoftdev/homebrew-tap/releases',
+        url: 'https://jtile.jcsoftdev.com',
         screenshot: 'jtile',
       },
     ],
