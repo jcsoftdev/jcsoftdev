@@ -13,15 +13,14 @@ const OG_WIDTH = 1200;
 const OG_HEIGHT = 630;
 
 const COLORS = {
-  bg: '#0a0a0a',
-  surface: '#141414',
-  border: '#262626',
-  textPrimary: '#f5f5f5',
-  textSecondary: '#a3a3a3',
-  textMuted: '#737373',
-  accent: '#a78bfa',
-  accentMuted: 'rgba(167, 139, 250, 0.18)',
+  board: '#0a2119',
+  textPrimary: '#eef6f2',
+  textSecondary: '#bccdc4',
+  accent: '#ec9f5f',
 };
+
+const TRACE_PATH = 'M0 24H700L748 72H1041';
+const TRACE_PAD = { x: 1048, y: 72, radius: 7 };
 
 let cachedFonts: { regular: ArrayBuffer; bold: ArrayBuffer } | null = null;
 
@@ -68,60 +67,22 @@ function template({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        background: COLORS.bg,
+        background: COLORS.board,
         fontFamily: 'Inter',
         position: 'relative',
         padding: '64px 72px',
       }}
     >
-      {/* Ambient orb (top right) */}
-      <div
-        style={{
-          position: 'absolute',
-          top: -200,
-          right: -200,
-          width: 700,
-          height: 700,
-          borderRadius: 9999,
-          background: `radial-gradient(circle, ${COLORS.accentMuted} 0%, transparent 65%)`,
-        }}
-      />
-
-      {/* Header row */}
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: 22,
-          color: COLORS.textMuted,
-          letterSpacing: '0.06em',
+          fontSize: 26,
+          color: COLORS.textSecondary,
         }}
       >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 9999,
-              background: COLORS.accent,
-            }}
-          />
-          <span style={{ color: COLORS.textPrimary, fontWeight: 700 }}>jcsoftdev.com</span>
-        </span>
-        {eyebrow && (
-          <span
-            style={{
-              fontSize: 18,
-              color: COLORS.accent,
-              textTransform: 'uppercase',
-              letterSpacing: '0.2em',
-              fontWeight: 700,
-            }}
-          >
-            {eyebrow}
-          </span>
-        )}
+        <span style={{ color: COLORS.textPrimary, fontWeight: 700 }}>jcsoftdev</span>
+        {eyebrow && <span>{eyebrow}</span>}
       </div>
 
       {/* Spacer pushes title block to vertical center-bottom */}
@@ -158,23 +119,20 @@ function template({
         </div>
       )}
 
-      {/* Footer */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginTop: 48,
-          paddingTop: 28,
-          borderTop: `1px solid ${COLORS.border}`,
-          fontSize: 22,
-          color: COLORS.textMuted,
-        }}
-      >
-        <span style={{ color: COLORS.textSecondary }}>
-          Juan Carlos Valencia · Senior Software Engineer
-        </span>
-        <span style={{ color: COLORS.accent, fontWeight: 700 }}>→</span>
+      <svg width="1056" height="96" viewBox="0 0 1056 96" style={{ marginTop: 40 }}>
+        <title>Copper trace</title>
+        <path d={TRACE_PATH} fill="none" stroke={COLORS.accent} strokeWidth="4" />
+        <circle
+          cx={TRACE_PAD.x}
+          cy={TRACE_PAD.y}
+          r={TRACE_PAD.radius}
+          fill="none"
+          stroke={COLORS.accent}
+          strokeWidth="4"
+        />
+      </svg>
+      <div style={{ display: 'flex', fontSize: 24, color: COLORS.textSecondary }}>
+        Juan Carlos Valencia, Senior Software Engineer
       </div>
     </div>
   );
