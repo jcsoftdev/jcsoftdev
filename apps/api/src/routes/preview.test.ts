@@ -55,7 +55,7 @@ describe('POST /api/v1/preview', () => {
     });
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { html: string };
     expect(body).toHaveProperty('html');
     expect(body.html).toBe('<h1>Hello</h1>');
   });
@@ -94,7 +94,7 @@ describe('POST /api/v1/preview', () => {
     });
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { html: string };
     expect(body).toHaveProperty('html');
     expect(typeof body.html).toBe('string');
     expect(body.html.length).toBeGreaterThan(0);

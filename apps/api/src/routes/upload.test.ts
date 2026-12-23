@@ -8,6 +8,7 @@ import type { DbClient } from '@jcsoftdev/db';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import type { createMinioPresigner } from '../lib/minio.js';
+import { type ErrorBody, partialMock, withContextVars } from '../test/support.js';
 import { createUploadRouter } from './upload.js';
 
 // ---------------------------------------------------------------------------
@@ -33,17 +34,14 @@ function buildApp(
 ) {
   const app = new Hono();
 
-  app.use('*', async (c, next) => {
-    (c as any).set('admin_emails', ['admin@example.com']);
-    if (authenticated) {
-      (c as any).set('auth_session', mockSession(userId));
-      (c as any).set('auth_user', mockUser(userId));
-    } else {
-      (c as any).set('auth_session', null);
-      (c as any).set('auth_user', null);
-    }
-    await next();
-  });
+  app.use(
+    '*',
+    withContextVars({
+      admin_emails: ['admin@example.com'],
+      auth_session: authenticated ? mockSession(userId) : null,
+      auth_user: authenticated ? mockUser(userId) : null,
+    })
+  );
 
   const router = createUploadRouter(db, presigner);
   app.route('/api/v1/upload', router);
@@ -61,7 +59,7 @@ function createMockPresigner(bucket = 'posts-media') {
   } as unknown as ReturnType<typeof createMinioPresigner>;
 }
 
-function createMockDb(overrides: Record<string, any> = {}): DbClient {
+function createMockDb(overrides: Record<string, unknown> = {}): DbClient {
   return {
     select: vi.fn(),
     insert: vi.fn(),
@@ -94,7 +92,7 @@ describe('POST /api/v1/upload/presign', () => {
     });
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { uploadUrl: string; objectKey: string };
     expect(body).toHaveProperty('uploadUrl');
     expect(body).toHaveProperty('objectKey');
     expect(typeof body.uploadUrl).toBe('string');
@@ -134,7 +132,7 @@ describe('POST /api/v1/upload/presign', () => {
     });
 
     expect(res.status).toBe(422);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as ErrorBody;
     expect(body.error).toMatch(/size/i);
   });
 
@@ -154,7 +152,7 @@ describe('POST /api/v1/upload/presign', () => {
     });
 
     expect(res.status).toBe(422);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as ErrorBody;
     expect(body.error).toMatch(/content.?type/i);
   });
 });
@@ -182,7 +180,7 @@ describe('POST /api/v1/upload/finalize', () => {
       returning: vi.fn().mockResolvedValue([sampleMedia]),
     };
 
-    vi.mocked(db.insert).mockReturnValue(mockInsertChain as any);
+    vi.mocked(db.insert).mockReturnValue(partialMock(mockInsertChain));
 
     const app = buildApp(db, presigner);
 
@@ -197,7 +195,7 @@ describe('POST /api/v1/upload/finalize', () => {
     });
 
     expect(res.status).toBe(201);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { id: string };
     expect(body).toHaveProperty('id', MEDIA_ID);
   });
 
@@ -244,7 +242,7 @@ describe('POST /api/v1/upload/finalize — bucket comes from the presigner', () 
         },
       ]),
     };
-    vi.mocked(db.insert).mockReturnValue(insertChain as any);
+    vi.mocked(db.insert).mockReturnValue(partialMock(insertChain));
 
     const res = await buildApp(db, presigner).request('/api/v1/upload/finalize', {
       method: 'POST',

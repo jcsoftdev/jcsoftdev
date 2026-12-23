@@ -8,6 +8,7 @@
 import type { DbClient } from '@jcsoftdev/db';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
+import { type ErrorBody, partialMock, withContextVars } from '../test/support.js';
 import { createPostsRouter } from './posts.js';
 
 // ---------------------------------------------------------------------------
@@ -30,18 +31,15 @@ function buildApp(db: DbClient, authenticated = true, userId = 'user-123') {
   const app = new Hono();
 
   // Inject session into context (mimics authMiddleware)
-  app.use('*', async (c, next) => {
-    // Admin allowlist — matches mockUser email so requireAdmin() passes
-    (c as any).set('admin_emails', ['admin@example.com']);
-    if (authenticated) {
-      (c as any).set('auth_session', mockSession(userId));
-      (c as any).set('auth_user', mockUser(userId));
-    } else {
-      (c as any).set('auth_session', null);
-      (c as any).set('auth_user', null);
-    }
-    await next();
-  });
+  app.use(
+    '*',
+    withContextVars({
+      // Admin allowlist — matches mockUser email so requireAdmin() passes
+      admin_emails: ['admin@example.com'],
+      auth_session: authenticated ? mockSession(userId) : null,
+      auth_user: authenticated ? mockUser(userId) : null,
+    })
+  );
 
   const router = createPostsRouter(db);
   app.route('/api/v1/posts', router);
@@ -72,11 +70,11 @@ const samplePost = {
 
 function createMockDb(
   overrides: Partial<{
-    findPost: any;
-    findPosts: any;
-    createPost: any;
-    updatePost: any;
-    slugExists: any;
+    findPost: unknown;
+    findPosts: unknown;
+    createPost: unknown;
+    updatePost: unknown;
+    slugExists: unknown;
   }> = {}
 ): DbClient {
   // Minimal mock — only the methods our route handlers will call
@@ -111,8 +109,8 @@ describe('POST /api/v1/posts', () => {
       returning: vi.fn().mockResolvedValue([samplePost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
-    vi.mocked(db.insert).mockReturnValue(mockInsertChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
+    vi.mocked(db.insert).mockReturnValue(partialMock(mockInsertChain));
 
     const app = buildApp(db);
     const res = await app.request('/api/v1/posts', {
@@ -148,12 +146,14 @@ describe('POST /api/v1/posts', () => {
     const app = new Hono();
 
     // Valid session, but the user's email is not allowlisted (C1 authz fix)
-    app.use('*', async (c, next) => {
-      (c as any).set('admin_emails', ['owner@jcsoftdev.com']);
-      (c as any).set('auth_session', mockSession());
-      (c as any).set('auth_user', { id: 'user-123', email: 'intruder@evil.com' });
-      await next();
-    });
+    app.use(
+      '*',
+      withContextVars({
+        admin_emails: ['owner@jcsoftdev.com'],
+        auth_session: mockSession(),
+        auth_user: { id: 'user-123', email: 'intruder@evil.com' },
+      })
+    );
     app.route('/api/v1/posts', createPostsRouter(db));
 
     const res = await app.request('/api/v1/posts', {
@@ -176,7 +176,7 @@ describe('POST /api/v1/posts', () => {
       limit: vi.fn().mockResolvedValue([samplePost]), // slug exists
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db);
     const res = await app.request('/api/v1/posts', {
@@ -188,7 +188,7 @@ describe('POST /api/v1/posts', () => {
     expect(res.status).toBe(409);
     const body = await res.json();
     expect(body).toHaveProperty('error');
-    expect((body as any).error).toMatch(/slug/i);
+    expect((body as ErrorBody).error).toMatch(/slug/i);
   });
 
   it('returns 422 on invalid body', async () => {
@@ -222,13 +222,13 @@ describe('GET /api/v1/posts', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(mockSelectChain as any)
-      .mockReturnValueOnce(mockCountChain as any);
+      .mockReturnValueOnce(partialMock(mockSelectChain))
+      .mockReturnValueOnce(partialMock(mockCountChain));
 
     const app = buildApp(db);
     const res = await app.request('/api/v1/posts?page=1&pageSize=10');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { items: unknown[]; total: number };
     expect(body).toHaveProperty('items');
     expect(Array.isArray(body.items)).toBe(true);
     expect(body).toHaveProperty('total');
@@ -252,12 +252,12 @@ describe('GET /api/v1/posts/:id', () => {
       limit: vi.fn().mockResolvedValue([samplePost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { id: string };
     expect(body.id).toBe(POST_ID);
   });
 
@@ -270,7 +270,7 @@ describe('GET /api/v1/posts/:id', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`);
@@ -301,8 +301,8 @@ describe('PATCH /api/v1/posts/:id', () => {
       returning: vi.fn().mockResolvedValue([updatedPost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
-    vi.mocked(db.update).mockReturnValue(mockUpdateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
+    vi.mocked(db.update).mockReturnValue(partialMock(mockUpdateChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`, {
@@ -312,7 +312,7 @@ describe('PATCH /api/v1/posts/:id', () => {
     });
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { title: string };
     expect(body.title).toBe('Updated Title');
   });
 
@@ -326,7 +326,7 @@ describe('PATCH /api/v1/posts/:id', () => {
       limit: vi.fn().mockResolvedValue([archivedPost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`, {
@@ -336,7 +336,7 @@ describe('PATCH /api/v1/posts/:id', () => {
     });
 
     expect(res.status).toBe(422);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as ErrorBody;
     expect(body.error).toMatch(/transition/i);
   });
 
@@ -355,8 +355,8 @@ describe('PATCH /api/v1/posts/:id', () => {
       returning: vi.fn().mockResolvedValue([publishedPost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
-    vi.mocked(db.update).mockReturnValue(mockUpdateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
+    vi.mocked(db.update).mockReturnValue(partialMock(mockUpdateChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`, {
@@ -395,8 +395,8 @@ describe('DELETE /api/v1/posts/:id (soft-archive)', () => {
       returning: vi.fn().mockResolvedValue([{ ...samplePost, status: 'archived' }]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
-    vi.mocked(db.update).mockReturnValue(mockUpdateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
+    vi.mocked(db.update).mockReturnValue(partialMock(mockUpdateChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`, { method: 'DELETE' });
@@ -412,7 +412,7 @@ describe('DELETE /api/v1/posts/:id (soft-archive)', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db);
     const res = await app.request(`/api/v1/posts/${POST_ID}`, { method: 'DELETE' });
@@ -448,8 +448,8 @@ describe('POST /api/v1/posts — publishedAt on create', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
     const insertChain = insertSpy({ ...samplePost, status: 'published' as const });
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.insert).mockReturnValue(insertChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.insert).mockReturnValue(partialMock(insertChain));
 
     const res = await buildApp(db).request('/api/v1/posts', {
       method: 'POST',
@@ -476,8 +476,8 @@ describe('POST /api/v1/posts — publishedAt on create', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
     const insertChain = insertSpy(samplePost);
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.insert).mockReturnValue(insertChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.insert).mockReturnValue(partialMock(insertChain));
 
     const res = await buildApp(db).request('/api/v1/posts', {
       method: 'POST',
@@ -505,8 +505,8 @@ describe('PATCH /api/v1/posts/:id — slug collision', () => {
     // bare 500 from posts_slug_unique instead of the 409 POST already returns.
     const db = createMockDb();
     vi.mocked(db.select)
-      .mockReturnValueOnce(selectOnce([samplePost]) as any) // load current row
-      .mockReturnValueOnce(selectOnce([{ id: 'another-post-id' }]) as any); // collision
+      .mockReturnValueOnce(partialMock(selectOnce([samplePost]))) // load current row
+      .mockReturnValueOnce(partialMock(selectOnce([{ id: 'another-post-id' }]))); // collision
 
     const res = await buildApp(db).request(`/api/v1/posts/${POST_ID}`, {
       method: 'PATCH',
@@ -527,8 +527,8 @@ describe('PATCH /api/v1/posts/:id — slug collision', () => {
       where: vi.fn().mockReturnThis(),
       returning: vi.fn().mockResolvedValue([samplePost]),
     };
-    vi.mocked(db.select).mockReturnValue(selectOnce([samplePost]) as any);
-    vi.mocked(db.update).mockReturnValue(updateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectOnce([samplePost])));
+    vi.mocked(db.update).mockReturnValue(partialMock(updateChain));
 
     const res = await buildApp(db).request(`/api/v1/posts/${POST_ID}`, {
       method: 'PATCH',

@@ -11,6 +11,13 @@ vi.mock('../lib/auth.js', () => ({
   signOut: vi.fn(),
 }));
 
+async function runGuard() {
+  const { Route } = await import('./_auth.js');
+  const { beforeLoad } = Route.options;
+  if (!beforeLoad) throw new Error('_auth route has no beforeLoad');
+  return beforeLoad({} as never);
+}
+
 describe('_auth beforeLoad guard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -18,9 +25,7 @@ describe('_auth beforeLoad guard', () => {
 
   it('throws redirect to /login when session is null', async () => {
     mockGetSession.mockResolvedValue(null);
-    const { Route } = await import('./_auth.js');
-
-    await expect(Route.options.beforeLoad!({} as never)).rejects.toMatchObject({
+    await expect(runGuard()).rejects.toMatchObject({
       options: { to: '/login' },
     });
   });
@@ -31,9 +36,7 @@ describe('_auth beforeLoad guard', () => {
       session: { id: 'sess1' },
     };
     mockGetSession.mockResolvedValue(sessionData);
-    const { Route } = await import('./_auth.js');
-
-    const result = await Route.options.beforeLoad!({} as never);
+    const result = await runGuard();
     expect(result).toEqual({ session: sessionData });
   });
 
@@ -42,8 +45,6 @@ describe('_auth beforeLoad guard', () => {
       user: { email: 'admin@example.com', id: '1' },
       session: { id: 'sess1' },
     });
-    const { Route } = await import('./_auth.js');
-
-    await expect(Route.options.beforeLoad!({} as never)).resolves.toBeDefined();
+    await expect(runGuard()).resolves.toBeDefined();
   });
 });

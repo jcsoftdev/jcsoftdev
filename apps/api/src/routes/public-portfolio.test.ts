@@ -21,7 +21,8 @@ import type { DbClient } from '@jcsoftdev/db';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import type { ValkeyClient } from '../lib/valkey.js';
-import { createPublicPortfolioRouter } from './public-portfolio.js';
+import { partialMock } from '../test/support.js';
+import { createPublicPortfolioRouter, type PublicPortfolioPayload } from './public-portfolio.js';
 
 // ---------------------------------------------------------------------------
 // Mock helpers
@@ -112,14 +113,14 @@ describe('GET /api/v1/public/portfolio', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey, 'http://localhost:9000');
     const res = await app.request('/api/v1/public/portfolio');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as PublicPortfolioPayload;
     expect(body).toHaveProperty('projects');
     expect(body).toHaveProperty('experiences');
     expect(Array.isArray(body.projects.items)).toBe(true);
@@ -141,14 +142,14 @@ describe('GET /api/v1/public/portfolio', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/portfolio');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as PublicPortfolioPayload;
     expect(body.projects.items).toEqual([]);
     expect(body.experiences.items).toEqual([]);
   });
@@ -168,8 +169,8 @@ describe('GET /api/v1/public/portfolio', () => {
 
     expect(res.status).toBe(200);
     expect(db.select).not.toHaveBeenCalled();
-    const body = (await res.json()) as any;
-    expect(body.projects.items[0].id).toBe('cached-proj');
+    const body = (await res.json()) as PublicPortfolioPayload;
+    expect(body.projects.items[0]?.id).toBe('cached-proj');
   });
 
   it('writes to cache on cache miss', async () => {
@@ -189,8 +190,8 @@ describe('GET /api/v1/public/portfolio', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey);
     await app.request('/api/v1/public/portfolio');
@@ -213,8 +214,8 @@ describe('GET /api/v1/public/portfolio', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey);
     // No auth header — should still be 200
@@ -242,9 +243,9 @@ describe('GET /api/v1/public/portfolio/projects', () => {
     const res = await app.request('/api/v1/public/portfolio/projects');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as PublicPortfolioPayload['projects'];
     expect(body).toHaveProperty('items');
-    expect(body.items[0].id).toBe('proj-1');
+    expect(body.items[0]?.id).toBe('proj-1');
   });
 
   it('returns descriptionHtml (sanitized) in project items', async () => {
@@ -264,18 +265,18 @@ describe('GET /api/v1/public/portfolio/projects', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/portfolio/projects');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as PublicPortfolioPayload['projects'];
     const item = body.items[0];
     expect(item).toHaveProperty('descriptionHtml');
-    expect(item.descriptionHtml).not.toContain('<script>');
-    expect(item.descriptionHtml).not.toContain('alert(1)');
+    expect(item?.descriptionHtml).not.toContain('<script>');
+    expect(item?.descriptionHtml).not.toContain('alert(1)');
   });
 
   it('returns heroImageUrl as string when project has heroMediaId', async () => {
@@ -299,16 +300,16 @@ describe('GET /api/v1/public/portfolio/projects', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey, 'http://localhost:9000');
     const res = await app.request('/api/v1/public/portfolio/projects');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
-    expect(typeof body.items[0].heroImageUrl).toBe('string');
-    expect(body.items[0].heroImageUrl).toContain('img.jpg');
+    const body = (await res.json()) as PublicPortfolioPayload['projects'];
+    expect(typeof body.items[0]?.heroImageUrl).toBe('string');
+    expect(body.items[0]?.heroImageUrl).toContain('img.jpg');
   });
 
   it('returns heroImageUrl as null when project has no heroMediaId', async () => {
@@ -332,15 +333,15 @@ describe('GET /api/v1/public/portfolio/projects', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/portfolio/projects');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
-    expect(body.items[0].heroImageUrl).toBeNull();
+    const body = (await res.json()) as PublicPortfolioPayload['projects'];
+    expect(body.items[0]?.heroImageUrl).toBeNull();
   });
 });
 
@@ -363,8 +364,8 @@ describe('GET /api/v1/public/portfolio/experiences', () => {
     const res = await app.request('/api/v1/public/portfolio/experiences');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
-    expect(body.items[0].company).toBe('ACME');
+    const body = (await res.json()) as PublicPortfolioPayload['experiences'];
+    expect(body.items[0]?.company).toBe('ACME');
   });
 
   it('returns summaryHtml (sanitized) in experience items', async () => {
@@ -384,16 +385,16 @@ describe('GET /api/v1/public/portfolio/experiences', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(projChain as any)
-      .mockReturnValueOnce(expChain as any);
+      .mockReturnValueOnce(partialMock(projChain))
+      .mockReturnValueOnce(partialMock(expChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/portfolio/experiences');
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as PublicPortfolioPayload['experiences'];
     const item = body.items[0];
     expect(item).toHaveProperty('summaryHtml');
-    expect(item.summaryHtml).not.toContain('onerror');
+    expect(item?.summaryHtml).not.toContain('onerror');
   });
 });

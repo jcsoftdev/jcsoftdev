@@ -15,6 +15,7 @@ import type { DbClient } from '@jcsoftdev/db';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import type { ValkeyClient } from '../lib/valkey.js';
+import { partialMock, withContextVars } from '../test/support.js';
 import { createProjectsRouter } from './projects.js';
 
 // ---------------------------------------------------------------------------
@@ -70,17 +71,14 @@ function buildApp(db: DbClient, valkey: ValkeyClient, authenticated = true) {
   const app = new Hono();
 
   // Inject session (mimics authMiddleware)
-  app.use('*', async (c, next) => {
-    (c as any).set('admin_emails', ['admin@example.com']);
-    if (authenticated) {
-      (c as any).set('auth_session', mockSession());
-      (c as any).set('auth_user', mockUser());
-    } else {
-      (c as any).set('auth_session', null);
-      (c as any).set('auth_user', null);
-    }
-    await next();
-  });
+  app.use(
+    '*',
+    withContextVars({
+      admin_emails: ['admin@example.com'],
+      auth_session: authenticated ? mockSession() : null,
+      auth_user: authenticated ? mockUser() : null,
+    })
+  );
 
   app.route('/api/v1/projects', createProjectsRouter(db, valkey));
   return app;
@@ -106,13 +104,13 @@ describe('GET /api/v1/projects', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(itemChain as any)
-      .mockReturnValueOnce(countChain as any);
+      .mockReturnValueOnce(partialMock(itemChain))
+      .mockReturnValueOnce(partialMock(countChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/projects');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { items: unknown[]; total: number };
     expect(body).toHaveProperty('items');
     expect(body).toHaveProperty('total', 1);
   });
@@ -145,8 +143,8 @@ describe('POST /api/v1/projects', () => {
       returning: vi.fn().mockResolvedValue([sampleProject]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.insert).mockReturnValue(insertChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.insert).mockReturnValue(partialMock(insertChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/projects', {
@@ -160,7 +158,7 @@ describe('POST /api/v1/projects', () => {
     });
 
     expect(res.status).toBe(201);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { id: string };
     expect(body).toHaveProperty('id', PROJ_ID);
 
     // Cache should be invalidated after successful create
@@ -177,7 +175,7 @@ describe('POST /api/v1/projects', () => {
       limit: vi.fn().mockResolvedValue([sampleProject]), // slug exists
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/projects', {
@@ -246,8 +244,8 @@ describe('REQ-CACHE-3: failed DB write does not invalidate cache', () => {
       returning: vi.fn().mockRejectedValue(new Error('DB connection lost')),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.insert).mockReturnValue(insertChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.insert).mockReturnValue(partialMock(insertChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/projects', {
@@ -279,8 +277,8 @@ describe('REQ-CACHE-3: failed DB write does not invalidate cache', () => {
       returning: vi.fn().mockRejectedValue(new Error('DB connection lost')),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.update).mockReturnValue(updateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.update).mockReturnValue(partialMock(updateChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, {
@@ -308,8 +306,8 @@ describe('REQ-CACHE-3: failed DB write does not invalidate cache', () => {
       where: vi.fn().mockRejectedValue(new Error('DB connection lost')),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.delete).mockReturnValue(deleteChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.delete).mockReturnValue(partialMock(deleteChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, { method: 'DELETE' });
@@ -334,12 +332,12 @@ describe('GET /api/v1/projects/:id', () => {
       limit: vi.fn().mockResolvedValue([sampleProject]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { id: string };
     expect(body.id).toBe(PROJ_ID);
   });
 
@@ -353,7 +351,7 @@ describe('GET /api/v1/projects/:id', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`);
@@ -390,8 +388,8 @@ describe('PATCH /api/v1/projects/:id', () => {
       returning: vi.fn().mockResolvedValue([updated]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.update).mockReturnValue(updateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.update).mockReturnValue(partialMock(updateChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, {
@@ -401,7 +399,7 @@ describe('PATCH /api/v1/projects/:id', () => {
     });
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as { name: string };
     expect(body.name).toBe('Updated Name');
     // Cache invalidated
     expect(valkey.del).toHaveBeenCalledWith('public:portfolio:v1');
@@ -427,8 +425,8 @@ describe('PATCH /api/v1/projects/:id', () => {
       returning: vi.fn().mockResolvedValue([cleared]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.update).mockReturnValue(updateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.update).mockReturnValue(partialMock(updateChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, {
@@ -457,7 +455,7 @@ describe('PATCH /api/v1/projects/:id', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, {
@@ -501,8 +499,8 @@ describe('DELETE /api/v1/projects/:id', () => {
       where: vi.fn().mockResolvedValue([{ id: PROJ_ID }]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
-    vi.mocked(db.delete).mockReturnValue(deleteChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
+    vi.mocked(db.delete).mockReturnValue(partialMock(deleteChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, { method: 'DELETE' });
@@ -521,7 +519,7 @@ describe('DELETE /api/v1/projects/:id', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(selectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request(`/api/v1/projects/${PROJ_ID}`, { method: 'DELETE' });
@@ -553,8 +551,8 @@ describe('PATCH /api/v1/projects/:id — slug collision', () => {
     const db = createMockDb();
     const valkey = createMockValkey();
     vi.mocked(db.select)
-      .mockReturnValueOnce(selectOnce([sampleProject]) as any)
-      .mockReturnValueOnce(selectOnce([{ id: 'another-project-id' }]) as any);
+      .mockReturnValueOnce(partialMock(selectOnce([sampleProject])))
+      .mockReturnValueOnce(partialMock(selectOnce([{ id: 'another-project-id' }])));
 
     const res = await buildApp(db, valkey).request(`/api/v1/projects/${PROJ_ID}`, {
       method: 'PATCH',
@@ -577,8 +575,8 @@ describe('PATCH /api/v1/projects/:id — slug collision', () => {
       where: vi.fn().mockReturnThis(),
       returning: vi.fn().mockResolvedValue([sampleProject]),
     };
-    vi.mocked(db.select).mockReturnValue(selectOnce([sampleProject]) as any);
-    vi.mocked(db.update).mockReturnValue(updateChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(selectOnce([sampleProject])));
+    vi.mocked(db.update).mockReturnValue(partialMock(updateChain));
 
     const res = await buildApp(db, valkey).request(`/api/v1/projects/${PROJ_ID}`, {
       method: 'PATCH',

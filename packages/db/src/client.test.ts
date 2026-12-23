@@ -46,7 +46,7 @@ describe('@jcsoftdev/db', () => {
     ]);
 
     for (const key of Object.keys(client.options.connection ?? {})) {
-      const value = (client.options.connection ?? {})[key];
+      const value = client.options.connection?.[key];
       if (value === undefined) continue;
       expect(
         POOLER_SAFE.has(key),

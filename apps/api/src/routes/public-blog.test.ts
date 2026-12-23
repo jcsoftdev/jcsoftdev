@@ -8,6 +8,7 @@ import type { DbClient } from '@jcsoftdev/db';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import type { ValkeyClient } from '../lib/valkey.js';
+import { partialMock } from '../test/support.js';
 import { createPublicBlogRouter } from './public-blog.js';
 
 // ---------------------------------------------------------------------------
@@ -34,7 +35,11 @@ function makePublishedPost(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function createMockDb(overrides: Record<string, any> = {}): DbClient {
+type HeroImage = { heroImageUrl: string | null };
+type BlogList = { items: HeroImage[]; nextCursor: string | null };
+type BlogDetail = { post: HeroImage; html: string };
+
+function createMockDb(overrides: Record<string, unknown> = {}): DbClient {
   return {
     select: vi.fn(),
     insert: vi.fn(),
@@ -78,12 +83,12 @@ describe('GET /api/v1/public/blog', () => {
       limit: vi.fn().mockResolvedValue(posts),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogList;
     expect(body).toHaveProperty('items');
     expect(body).toHaveProperty('nextCursor');
     expect(Array.isArray(body.items)).toBe(true);
@@ -100,12 +105,12 @@ describe('GET /api/v1/public/blog', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogList;
     expect(body.items).toEqual([]);
     expect(body.nextCursor).toBeNull();
   });
@@ -127,12 +132,12 @@ describe('GET /api/v1/public/blog', () => {
       limit: vi.fn().mockResolvedValue(posts), // exactly 10, no extra → null cursor
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog?limit=10');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogList;
     // When we got exactly 'limit' items (not limit+1), there's no next page
     expect(body.nextCursor).toBeNull();
   });
@@ -157,7 +162,7 @@ describe('GET /api/v1/public/blog', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     // No auth cookie — should still return 200
@@ -176,14 +181,14 @@ describe('GET /api/v1/public/blog', () => {
       limit: vi.fn().mockResolvedValue([makePublishedPost({ heroMediaId: null })]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogList;
     expect(body.items[0]).toHaveProperty('heroImageUrl');
-    expect(body.items[0].heroImageUrl).toBeNull();
+    expect(body.items[0]?.heroImageUrl).toBeNull();
   });
 });
 
@@ -198,12 +203,12 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([makePublishedPost()]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/hello-world');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogDetail;
     expect(body).toHaveProperty('post');
     expect(body).toHaveProperty('html');
     expect(typeof body.html).toBe('string');
@@ -219,7 +224,7 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/nonexistent');
@@ -237,7 +242,7 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([draftPost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/hello-world');
@@ -259,12 +264,12 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([makePublishedPost()]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/hello-world');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogDetail;
     // Cached HTML returned without recompile
     expect(body.html).toBe(cachedHtml);
   });
@@ -282,13 +287,13 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([brokenPost]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/hello-world');
     // Should still return 200 with a fallback error html string
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogDetail;
     expect(typeof body.html).toBe('string');
     expect(body.html.length).toBeGreaterThan(0);
   });
@@ -303,7 +308,7 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([makePublishedPost()]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/hello-world');
@@ -320,12 +325,12 @@ describe('GET /api/v1/public/blog/:slug', () => {
       limit: vi.fn().mockResolvedValue([makePublishedPost({ heroMediaId: null })]),
     };
 
-    vi.mocked(db.select).mockReturnValue(mockSelectChain as any);
+    vi.mocked(db.select).mockReturnValue(partialMock(mockSelectChain));
 
     const app = buildApp(db, valkey);
     const res = await app.request('/api/v1/public/blog/hello-world');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogDetail;
     expect(body.post).toHaveProperty('heroImageUrl');
     expect(body.post.heroImageUrl).toBeNull();
   });
@@ -362,13 +367,13 @@ describe('GET /api/v1/public/blog/:slug', () => {
     };
 
     vi.mocked(db.select)
-      .mockReturnValueOnce(postSelectChain as any)
-      .mockReturnValueOnce(mediaSelectChain as any);
+      .mockReturnValueOnce(partialMock(postSelectChain))
+      .mockReturnValueOnce(partialMock(mediaSelectChain));
 
     const app = buildApp(db, valkey, 'http://localhost:9000');
     const res = await app.request('/api/v1/public/blog/hello-world');
     expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
+    const body = (await res.json()) as BlogDetail;
     expect(body.post).toHaveProperty('heroImageUrl');
     // Public URL pattern: ${MINIO_PUBLIC_URL}/${bucket}/${objectKey}
     expect(typeof body.post.heroImageUrl).toBe('string');

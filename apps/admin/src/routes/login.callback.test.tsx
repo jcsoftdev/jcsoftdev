@@ -20,6 +20,13 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   };
 });
 
+async function loadLoginCallbackPage() {
+  const { Route } = await import('./login.callback.js');
+  const { component } = Route.options;
+  if (!component) throw new Error('login.callback route has no component');
+  return component;
+}
+
 describe('login.callback route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -30,8 +37,7 @@ describe('login.callback route', () => {
       user: { email: 'admin@example.com', id: '1' },
       session: { id: 'sess1' },
     });
-    const { Route } = await import('./login.callback.js');
-    const LoginCallbackPage = Route.options.component!;
+    const LoginCallbackPage = await loadLoginCallbackPage();
 
     render(<LoginCallbackPage />);
 
@@ -42,8 +48,7 @@ describe('login.callback route', () => {
 
   it('shows the error state when session is null', async () => {
     mockGetSession.mockResolvedValue(null);
-    const { Route } = await import('./login.callback.js');
-    const LoginCallbackPage = Route.options.component!;
+    const LoginCallbackPage = await loadLoginCallbackPage();
 
     render(<LoginCallbackPage />);
 
@@ -55,8 +60,7 @@ describe('login.callback route', () => {
 
   it('shows "Authentication Failed" when getSession throws', async () => {
     mockGetSession.mockRejectedValue(new Error('network error'));
-    const { Route } = await import('./login.callback.js');
-    const LoginCallbackPage = Route.options.component!;
+    const LoginCallbackPage = await loadLoginCallbackPage();
 
     render(<LoginCallbackPage />);
 

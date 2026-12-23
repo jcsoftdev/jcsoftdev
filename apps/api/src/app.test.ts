@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
+import { partialMock, withContextVars } from './test/support.js';
 
 const app = createApp({ corsOrigins: ['http://localhost:4321'] });
 
@@ -76,12 +77,9 @@ describe('GET /ready', () => {
   it('returns 200 when both db and valkey respond', async () => {
     const okApp = createApp({
       corsOrigins: ['http://localhost:4321'],
-      // biome-ignore lint/suspicious/noExplicitAny: minimal fakes for readiness ping
-      db: { execute: vi.fn().mockResolvedValue([{ '?column?': 1 }]) } as any,
-      // biome-ignore lint/suspicious/noExplicitAny: minimal fakes for readiness ping
-      valkey: { get: vi.fn().mockResolvedValue(null), set: vi.fn(), del: vi.fn() } as any,
-      // biome-ignore lint/suspicious/noExplicitAny: presigner unused by /ready
-      presigner: {} as any,
+      db: partialMock({ execute: vi.fn().mockResolvedValue([{ '?column?': 1 }]) }),
+      valkey: { get: vi.fn().mockResolvedValue(null), set: vi.fn(), del: vi.fn() },
+      presigner: partialMock({}),
     });
 
     const res = await okApp.request('/ready');
@@ -108,26 +106,20 @@ describe('global error handler (onError)', () => {
   it('returns a generic 500 JSON body when a handler throws', async () => {
     const throwingApp = createApp({
       corsOrigins: ['http://localhost:4321'],
-      // biome-ignore lint/suspicious/noExplicitAny: db.select throws to exercise onError
-      db: {
+      db: partialMock({
         select: () => {
           throw new Error('boom');
         },
-      } as any,
-      // biome-ignore lint/suspicious/noExplicitAny: minimal fakes
-      valkey: { get: vi.fn(), set: vi.fn(), del: vi.fn() } as any,
-      // biome-ignore lint/suspicious/noExplicitAny: unused here
-      presigner: {} as any,
+      }),
+      valkey: { get: vi.fn(), set: vi.fn(), del: vi.fn() },
+      presigner: partialMock({}),
       adminEmails: ['admin@jcsoftdev.com'],
       // Inject an authenticated admin session so requireAuth passes and the
       // handler runs (and throws on db.select)
-      authMiddlewareHandler: async (c, next) => {
-        // biome-ignore lint/suspicious/noExplicitAny: setting context vars in test
-        (c as any).set('auth_session', { token: 't', userId: 'u1' });
-        // biome-ignore lint/suspicious/noExplicitAny: setting context vars in test
-        (c as any).set('auth_user', { id: 'u1', email: 'admin@jcsoftdev.com' });
-        await next();
-      },
+      authMiddlewareHandler: withContextVars({
+        auth_session: { token: 't', userId: 'u1' },
+        auth_user: { id: 'u1', email: 'admin@jcsoftdev.com' },
+      }),
     });
 
     const res = await throwingApp.request('/api/v1/posts/some-id');

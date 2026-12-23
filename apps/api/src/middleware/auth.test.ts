@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
+import { withContextVars } from '../test/support.js';
 import {
   authMiddleware,
   getSessionUserId,
@@ -24,22 +25,16 @@ function makeFakeAuth(sessionResult: unknown) {
 }
 
 function buildApp(fakeAuth: ReturnType<typeof makeFakeAuth>) {
-  // biome-ignore lint/suspicious/noExplicitAny: test helper accesses internal context keys
-  const honoAny = new Hono() as any;
-  return honoAny.use('*', authMiddleware(fakeAuth as any)).get('/me', (c: Context) => {
-    // biome-ignore lint/suspicious/noExplicitAny: reading typed context vars in test
-    const ctx = c as any;
-    const session = ctx.get('auth_session');
-    const user = ctx.get('auth_user');
+  return new Hono().use('*', authMiddleware(fakeAuth)).get('/me', (c: Context) => {
+    const session = c.get('auth_session');
+    const user = c.get('auth_user');
     return c.json({ session, user });
   });
 }
 
 function buildProtectedApp(fakeAuth: ReturnType<typeof makeFakeAuth>) {
-  // biome-ignore lint/suspicious/noExplicitAny: test helper
-  const honoAny = new Hono() as any;
-  return honoAny
-    .use('*', authMiddleware(fakeAuth as any))
+  return new Hono()
+    .use('*', authMiddleware(fakeAuth))
     .get('/protected', requireAuth(), (c: Context) => {
       return c.json({ ok: true });
     });
@@ -145,17 +140,18 @@ describe('requireAuth', () => {
 
 /** Build an app whose admin allowlist + authenticated user are injected. */
 function buildAdminApp(allowlist: string[], user: { id: string; email: string } | null) {
-  // biome-ignore lint/suspicious/noExplicitAny: test helper accesses internal context keys
-  const honoAny = new Hono() as any;
-  return honoAny
+  return new Hono()
     .use('*', async (c: Context, next: () => Promise<void>) => {
       setAdminEmails(c, allowlist);
-      // biome-ignore lint/suspicious/noExplicitAny: reading typed context vars in test
-      (c as any).set('auth_session', user ? { token: 't', userId: user.id } : null);
-      // biome-ignore lint/suspicious/noExplicitAny: reading typed context vars in test
-      (c as any).set('auth_user', user);
       await next();
     })
+    .use(
+      '*',
+      withContextVars({
+        auth_session: user ? { token: 't', userId: user.id } : null,
+        auth_user: user,
+      })
+    )
     .post('/admin', requireAuth(), requireAdmin(), (c: Context) => c.json({ ok: true }));
 }
 
@@ -209,14 +205,8 @@ describe('requireAdmin', () => {
 
 describe('getSessionUserId', () => {
   it('returns the userId from the attached session', async () => {
-    // biome-ignore lint/suspicious/noExplicitAny: test helper accesses internal context keys
-    const honoAny = new Hono() as any;
-    const app = honoAny
-      .use('*', async (c: Context, next: () => Promise<void>) => {
-        // biome-ignore lint/suspicious/noExplicitAny: setting typed context vars in test
-        (c as any).set('auth_session', { token: 't', userId: 'user-42' });
-        await next();
-      })
+    const app = new Hono()
+      .use('*', withContextVars({ auth_session: { token: 't', userId: 'user-42' } }))
       .get('/whoami', (c: Context) => c.json({ userId: getSessionUserId(c) ?? null }));
 
     const res = await app.request('/whoami');
@@ -225,9 +215,7 @@ describe('getSessionUserId', () => {
   });
 
   it('returns undefined when no session is attached', async () => {
-    // biome-ignore lint/suspicious/noExplicitAny: test helper accesses internal context keys
-    const honoAny = new Hono() as any;
-    const app = honoAny.get('/whoami', (c: Context) =>
+    const app = new Hono().get('/whoami', (c: Context) =>
       c.json({ userId: getSessionUserId(c) ?? null })
     );
 

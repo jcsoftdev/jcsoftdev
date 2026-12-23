@@ -58,16 +58,18 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
+const firstPost = {
+  id: '1',
+  title: 'First Post',
+  slug: 'first-post',
+  status: 'published',
+  createdAt: '2024-01-01T00:00:00Z',
+  content: '',
+  updatedAt: '2024-01-01T00:00:00Z',
+};
+
 const fakePosts = [
-  {
-    id: '1',
-    title: 'First Post',
-    slug: 'first-post',
-    status: 'published',
-    createdAt: '2024-01-01T00:00:00Z',
-    content: '',
-    updatedAt: '2024-01-01T00:00:00Z',
-  },
+  firstPost,
   {
     id: '2',
     title: 'Draft Post',
@@ -173,7 +175,7 @@ describe('PostsTable', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(new Date(fakePosts[0]!.createdAt).toLocaleDateString())
+        screen.getByText(new Date(firstPost.createdAt).toLocaleDateString())
       ).toBeInTheDocument();
     });
   });
