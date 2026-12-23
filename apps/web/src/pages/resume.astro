@@ -17,13 +17,14 @@
  */
 import RootLayout from "../layouts/RootLayout.astro";
 import {
-  CERTIFICATIONS,
-  CORE_COMPETENCIES,
+  COURSES_AND_LANGUAGES,
   EDUCATION,
   EXPERIENCE,
+  HIGHLIGHTS,
   PRINT_ONLY_CONTACT,
   PROFILE,
-  TECHNICAL_SKILLS,
+  STRENGTHS,
+  TECH_STACK,
 } from "../lib/resume.data";
 import {
   AUTHOR_EMAIL,
@@ -45,11 +46,16 @@ const jsonLd = [
 
 <RootLayout
   title="Résumé — Juan Carlos Valencia"
-  description="Senior full-stack developer. 8+ years building complete web products, from the frontend to the infrastructure. TypeScript, React/Next.js, Node.js/NestJS, Go, Python, PostgreSQL, AWS and Azure."
+  description="Senior software engineer with 9+ years building products from start to production. Python, Node.js and Go, React and Vue, LangGraph on Amazon Bedrock, AWS and Azure."
   canonical={`${SITE_URL}/resume`}
   type="website"
   ogEyebrow="Résumé"
-  keywords={["résumé", "CV", "Juan Carlos Valencia", "full-stack developer"]}
+  keywords={[
+    "résumé",
+    "CV",
+    "Juan Carlos Valencia",
+    "senior software engineer",
+  ]}
   jsonLd={jsonLd}
 >
   <main class="resume mx-auto w-full max-w-[54rem] px-6 py-16 lg:px-8">
@@ -95,7 +101,8 @@ const jsonLd = [
 
     <header class="cv-head">
       <h1 class="cv-name">Juan Carlos Valencia López</h1>
-      <p class="cv-title">Senior Full-Stack Developer</p>
+      <p class="cv-title">Senior Software Engineer</p>
+      <p class="cv-company">Node.js &amp; Python &amp; Go + React &amp; Vue</p>
 
       {
         /* Two columns, as printed. The print script appends the phone and the
@@ -145,15 +152,35 @@ const jsonLd = [
     </header>
 
     <section class="cv-section break-inside-avoid">
-      <h2 class="cv-h2">Profile</h2>
-      <p class="cv-body">{PROFILE}</p>
+      <h2 class="cv-h2">About me</h2>
+      {PROFILE.map((paragraph) => <p class="cv-body">{paragraph}</p>)}
+    </section>
+
+    <section class="cv-section break-inside-avoid">
+      <h2 class="cv-h2 cv-h2--caps">Highlights</h2>
+      <ul class="cv-bullets">
+        {
+          HIGHLIGHTS.map(({ label, value }) => (
+            <li class="break-inside-avoid">
+              <strong>{label}:</strong> {value}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="cv-section break-inside-avoid">
+      <h2 class="cv-h2 cv-h2--caps">Where I add the most value</h2>
+      <ul class="cv-competencies">
+        {STRENGTHS.map((item) => <li>{item}</li>)}
+      </ul>
     </section>
 
     <section class="cv-section">
-      <h2 class="cv-h2 cv-h2--caps">Technical Skills</h2>
+      <h2 class="cv-h2 cv-h2--caps">Tech stack</h2>
       <dl class="cv-skills">
         {
-          TECHNICAL_SKILLS.map(({ label, value }) => (
+          TECH_STACK.map(({ label, value }) => (
             <div class="cv-skill-row break-inside-avoid">
               <dt>{label}</dt>
               <dd>{value}</dd>
@@ -161,13 +188,6 @@ const jsonLd = [
           ))
         }
       </dl>
-    </section>
-
-    <section class="cv-section break-inside-avoid">
-      <h2 class="cv-h2 cv-h2--caps">Core Competencies</h2>
-      <ul class="cv-competencies">
-        {CORE_COMPETENCIES.map((item) => <li>{item}</li>)}
-      </ul>
     </section>
 
     <section class="cv-section">
@@ -199,12 +219,9 @@ const jsonLd = [
                 <ol class="cv-projects">
                   {role.projects.map((project) => (
                     <li>
-                      {project.label && <p class="cv-label">{project.label}</p>}
+                      <p class="cv-label">{project.label}</p>
                       <div class="cv-project-head">
                         <h3 class="cv-project-title">{project.name}</h3>
-                        {project.period && (
-                          <span class="cv-date">{project.period}</span>
-                        )}
                       </div>
                       <p class="cv-stack">{project.stack}</p>
                       <p class="cv-body cv-body--italic">{project.summary}</p>
@@ -213,20 +230,6 @@ const jsonLd = [
                           <li class="break-inside-avoid">{b}</li>
                         ))}
                       </ul>
-
-                      {project.subsections?.map((sub) => (
-                        <div class="cv-subsection">
-                          {sub.label && <p class="cv-label">{sub.label}</p>}
-                          <h4 class="cv-project-title">{sub.name}</h4>
-                          <p class="cv-stack">{sub.stack}</p>
-                          <p class="cv-body cv-body--italic">{sub.summary}</p>
-                          <ul class="cv-bullets">
-                            {sub.bullets.map((b) => (
-                              <li class="break-inside-avoid">{b}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
                     </li>
                   ))}
                 </ol>
@@ -238,7 +241,7 @@ const jsonLd = [
     </section>
 
     <section class="cv-section break-inside-avoid">
-      <h2 class="cv-h2 cv-h2--caps">Education &amp; Certifications</h2>
+      <h2 class="cv-h2 cv-h2--caps">Education</h2>
       <div class="cv-education">
         <div>
           <h3 class="cv-edu-degree">{EDUCATION.degree}</h3>
@@ -246,11 +249,9 @@ const jsonLd = [
           <p class="cv-body">{EDUCATION.detail}</p>
         </div>
         <div>
-          <p class="cv-h2 cv-h2--caps cv-h2--sub">
-            Courses &amp; Certifications
-          </p>
+          <p class="cv-h2 cv-h2--caps cv-h2--sub">Courses &amp; Languages</p>
           <ul class="cv-competencies cv-competencies--single">
-            {CERTIFICATIONS.map((c) => <li>{c}</li>)}
+            {COURSES_AND_LANGUAGES.map((c) => <li>{c}</li>)}
           </ul>
         </div>
       </div>
@@ -616,10 +617,6 @@ const jsonLd = [
     color: var(--color-text-faint);
   }
 
-  .cv-subsection {
-    margin-top: 1.3rem;
-  }
-
   .cv-education {
     margin-top: 0.85rem;
     display: grid;
@@ -768,9 +765,6 @@ const jsonLd = [
     .cv-bullets {
       margin-top: 0.45rem;
       gap: 0.3rem;
-    }
-    .cv-subsection {
-      margin-top: 0.85rem;
     }
     .cv-education {
       margin-top: 0.55rem;
