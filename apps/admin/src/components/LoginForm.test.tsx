@@ -65,7 +65,7 @@ describe('LoginForm', () => {
     await waitFor(() => {
       expect(mockRequestMagicLink).toHaveBeenCalledWith({
         email: 'admin@example.com',
-        callbackURL: '/dashboard',
+        callbackURL: `${window.location.origin}/dashboard`,
       });
     });
   });

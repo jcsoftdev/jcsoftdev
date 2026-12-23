@@ -5,6 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
+import { MAGIC_LINK_REQUEST_PATH } from './lib/auth-paths.js';
 import { generateRequestId, log } from './lib/logger.js';
 import type { createMinioPresigner } from './lib/minio.js';
 import type { ValkeyClient } from './lib/valkey.js';
@@ -169,7 +170,7 @@ export function createApp(config: AppConfig) {
     .on(['GET', 'POST', 'DELETE'], '/auth/*', async (c) => {
       if (
         c.req.method === 'POST' &&
-        c.req.path.includes('/auth/magic-link/send') &&
+        c.req.path.startsWith(MAGIC_LINK_REQUEST_PATH) &&
         rateLimitValkey
       ) {
         try {

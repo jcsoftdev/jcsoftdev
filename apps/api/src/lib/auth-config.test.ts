@@ -130,7 +130,7 @@ describe('createAuthInstance', () => {
       valkeyClient: fakeValkey,
     });
     // Trigger the sign-in magic link flow via the API
-    const req = new Request('http://localhost:3000/api/auth/sign-in/magic-link', {
+    const req = new Request('http://localhost:3000/auth/sign-in/magic-link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'admin@jcsoftdev.com' }),

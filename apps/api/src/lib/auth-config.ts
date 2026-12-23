@@ -16,6 +16,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { magicLink } from 'better-auth/plugins';
 import type { NodeEnv } from './auth.js';
 import { buildCookieConfig } from './auth.js';
+import { AUTH_BASE_PATH } from './auth-paths.js';
 import type { ValkeyClient } from './valkey.js';
 
 // ---------------------------------------------------------------------------
@@ -131,6 +132,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
   return betterAuth({
     secret: betterAuthSecret,
     baseURL: betterAuthUrl,
+    basePath: AUTH_BASE_PATH,
     trustedOrigins: corsOrigins,
 
     // Drizzle adapter — users + accounts persist to Postgres (Phase 5+)

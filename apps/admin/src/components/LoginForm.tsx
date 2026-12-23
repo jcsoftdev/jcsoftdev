@@ -25,7 +25,7 @@ export function LoginForm() {
       try {
         const result = await requestMagicLink({
           email: value.email,
-          callbackURL: '/dashboard',
+          callbackURL: new URL('/dashboard', window.location.origin).href,
         });
         if (result.error) {
           setServerError(result.error.message ?? 'Failed to send magic link');

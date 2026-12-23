@@ -86,7 +86,7 @@ describe('auth client — requestMagicLink', () => {
     await import('./auth.js');
 
     expect(vi.mocked(createAuthClient)).toHaveBeenCalledWith(
-      expect.objectContaining({ baseURL: 'https://api.example.com' })
+      expect.objectContaining({ baseURL: 'https://api.example.com', basePath: '/auth' })
     );
 
     vi.unstubAllEnvs();

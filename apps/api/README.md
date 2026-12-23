@@ -43,9 +43,9 @@ All variables are validated at startup via `src/env.ts` (Zod 4). Missing or malf
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/auth/magic-link/send` | None | Request magic-link (5/email/hour rate limit) |
+| `POST` | `/auth/sign-in/magic-link` | None | Request magic-link (5/email/hour rate limit) |
 | `GET` | `/auth/magic-link/verify` | None | Verify token → set session cookie |
-| `GET` | `/auth/session` | Cookie | Get current session |
+| `GET` | `/auth/get-session` | Cookie | Get current session |
 | `POST` | `/auth/sign-out` | Cookie | Sign out |
 
 ### Posts (admin — requires auth)

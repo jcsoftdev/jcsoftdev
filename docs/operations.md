@@ -234,7 +234,7 @@ Rate limiting uses a **fixed-window** algorithm backed by Valkey.
 
 | Endpoint | Key | Limit | Window |
 |---|---|---|---|
-| `POST /auth/magic-link/send` | `magic-link:{email}` | 5 requests | 1 hour |
+| `POST /auth/sign-in/magic-link` | `magic-link:{email}` | 5 requests | 1 hour |
 
 Configuration is in `apps/api/src/app.ts` (wired in the auth handler branch):
 

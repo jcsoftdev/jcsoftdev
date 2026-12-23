@@ -18,6 +18,7 @@ import { resolveApiUrl } from './api.js';
 
 export const authClient = createAuthClient({
   baseURL: resolveApiUrl(),
+  basePath: '/auth',
   fetchOptions: {
     credentials: 'include',
   },
