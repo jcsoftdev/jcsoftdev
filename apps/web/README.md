@@ -46,6 +46,7 @@ The hero copy is static HTML in `Hero.astro`. Devices that skip the planet keep 
 - **Tokens** live in `src/styles/global.css`. `--color-accent` (electric blue) is the same in both themes because the hero and the footer stay on the dark board ground; use `--color-link` and `--color-trace` on the page ground. `.on-board` remaps the text tokens for the dark ground.
 - **Type** is Schibsted Grotesk (variable, latin subset, OFL), the only preloaded font. Geist Mono loads only where code appears.
 - **Figures** in `src/components/figures/` draw how each lead project works. Their numbers must exist in the project record; `case-studies.test.ts` checks the copy.
+- **Apps** on the home page live in `src/lib/apps.ts`. To add one, add an entry there and its screenshot (16:10) at 640 and 1120 px wide in `public/apps/`; `apps.test.ts` fails if either is missing.
 - **Case study copy** lives in `src/lib/case-studies.ts`, keyed by project slug. A project without copy there appears in the index.
 
 ## Testing

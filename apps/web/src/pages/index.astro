@@ -1,4 +1,5 @@
 ---
+import AppGallery from "../components/AppGallery.astro";
 import CaseStudy from "../components/CaseStudy.astro";
 import ExperienceList from "../components/ExperienceList.astro";
 import Hero from "../components/Hero.astro";
@@ -78,6 +79,15 @@ const principles = [
       </div>
     </section>
 
+    <section id="apps" class="shell apps">
+      <h2 class="section-title">Apps</h2>
+      <p class="apps__lede">
+        Products I am building outside client work. Each one opens the live
+        site.
+      </p>
+      <AppGallery />
+    </section>
+
     <section id="experience" class="shell split">
       <div>
         <h2 class="section-title">Experience</h2>
@@ -133,6 +143,17 @@ const principles = [
     margin-bottom: 1.25rem;
     font-size: var(--text-title);
     letter-spacing: -0.02em;
+  }
+
+  .apps {
+    padding-bottom: var(--section-space);
+  }
+
+  .apps__lede {
+    max-width: 64ch;
+    margin: 1rem 0 clamp(2.5rem, 2rem + 2vw, 4rem);
+    font-size: var(--text-lead);
+    line-height: 1.5;
   }
 
   .split {
