@@ -541,7 +541,7 @@ Dokploy infrastructure stack:
 
 ```bash
 cd /etc/dokploy/applications/<any-app>/code   # Dokploy clones the repo per application
-docker compose -f docker-compose.prod.yml --profile sync run --rm syncer
+CLICKHOUSE_PASSWORD=unused docker compose -f docker-compose.prod.yml --profile sync run --build --rm syncer
 ```
 
 The directory matters. The infrastructure stack in Dokploy is a **raw compose

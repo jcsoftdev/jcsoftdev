@@ -61,11 +61,13 @@ name: Seed sync
 #      VK=$(docker exec "$api" printenv VALKEY_URL 2>/dev/null || true)
 #      [ -n "$DB" ] || { echo "FAIL: DATABASE_DIRECT_URL not in the api container"; exit 1; }
 #
+#      export CLICKHOUSE_PASSWORD=unused-by-seed-sync
+#
 #      docker compose -p jcsoftdev-seed-sync -f docker-compose.prod.yml \
-#        --profile sync run --rm --no-deps \
+#        --profile sync run --build --rm --no-deps \
 #        -e DATABASE_DIRECT_URL="$DB" -e VALKEY_URL="$VK" syncer
 #
-#    Three details in there are load-bearing, each learned the hard way:
+#    Five details in there are load-bearing, each learned the hard way:
 #
 #    - The path is pinned to one application. /etc/dokploy/applications/*/code
 #      lists every project on the server, and more than one may carry a
@@ -78,6 +80,10 @@ name: Seed sync
 #      no .env, so ${POSTGRES_USER} and friends would interpolate to empty and
 #      the sync would fail authenticating. Reading them at run time avoids
 #      keeping a second copy of the production password inside the schedule.
+#    - CLICKHOUSE_PASSWORD. Compose refuses to parse the file while it is unset,
+#      even though ClickHouse never starts here. The value is a placeholder.
+#    - --build. Without it compose reuses the last syncer image, whose data.ts
+#      may be older than the checkout.
 #
 # 2. Add the schedule's id as the repository secret DOKPLOY_SYNC_SCHEDULE_ID.
 
@@ -151,7 +157,7 @@ jobs:
 
           # Dokploy answers 200 for "I accepted the request", so a green curl is
           # not evidence the sync succeeded. Read the body before believing it.
-          if grep -qi '"success"[[:space:]]*:[[:space:]]*false' response.json; then
+          if grep -Eqi '"success"[[:space:]]*:[[:space:]]*false|"status"[[:space:]]*:[[:space:]]*"error"' response.json; then
             echo "::error::Dokploy reported the schedule run as failed — check its logs in the Dokploy UI."
             exit 1
           fi
