@@ -12,7 +12,8 @@
  * 3. Sync removes experience rows past the current displayOrder range
  * 4. Sync leaves rows it does not manage alone (admin-authored projects, posts)
  * 5. Sync is idempotent — running twice yields identical counts
- * 6. Sync adds missing posts once there is an author, and never overwrites one
+ * 6. Sync adds missing posts, with the site owner as author when there is no user,
+ *    and never overwrites one
  *
  * Timeout: 120 s to account for container startup on cold machines.
  */
@@ -25,7 +26,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedExperiences, seedProjects } from './data.js';
-import { seedPostsNewestFirst } from './posts.js';
+import { SITE_OWNER, seedPostsNewestFirst } from './posts.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_FOLDER = join(__dirname, '..', '..', 'migrations');
@@ -132,15 +133,10 @@ describe.sequential('sync.integration', { timeout: 120_000 }, () => {
     expect(afterExperiences[0]?.count).toBe(beforeExperiences[0]?.count);
   });
 
-  it('adds no posts while nobody can be their author', async () => {
-    const { syncSeedData } = await import('./sync.js');
-    expect(await syncSeedData(db)).toEqual({ addedPosts: 0 });
-  });
-
   it('publishes the missing posts newest first and keeps the ones edited or archived', async () => {
     const { syncSeedData } = await import('./sync.js');
-    await sql`INSERT INTO users (email) VALUES ('author@example.com')`;
-    expect(await syncSeedData(db)).toEqual({ addedPosts: seedPostsNewestFirst.length });
+    const owners = await sql`SELECT email FROM users`;
+    expect(owners.map((row) => row.email)).toEqual([SITE_OWNER.email]);
 
     const published =
       await sql`SELECT slug FROM posts WHERE status = 'published' ORDER BY created_at DESC`;

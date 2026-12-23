@@ -7,6 +7,8 @@ type DbClient = Pick<ReturnType<typeof drizzle>, 'select' | 'insert'>;
 
 const ONE_MINUTE_MS = 60_000;
 
+export const SITE_OWNER = { email: 'hello@jcsoftdev.com', name: 'Juan Carlos Valencia' };
+
 export interface SeedPost {
   slug: string;
   title: string;
@@ -42,13 +44,21 @@ export const seedPostsNewestFirst: readonly SeedPost[] = [
   },
 ];
 
-export async function addMissingPosts(db: DbClient): Promise<number> {
-  const [author] = await db
+async function findOrCreateAuthor(db: DbClient): Promise<string> {
+  const [existing] = await db
     .select({ id: users.id })
     .from(users)
     .orderBy(asc(users.createdAt))
     .limit(1);
-  if (!author) return 0;
+  if (existing) return existing.id;
+
+  const [created] = await db.insert(users).values(SITE_OWNER).returning({ id: users.id });
+  if (!created) throw new Error('The site owner could not be created, so posts have no author.');
+  return created.id;
+}
+
+export async function addMissingPosts(db: DbClient): Promise<number> {
+  const authorId = await findOrCreateAuthor(db);
 
   const now = Date.now();
   const added = await db
@@ -59,7 +69,7 @@ export async function addMissingPosts(db: DbClient): Promise<number> {
         return {
           ...post,
           status: 'published' as const,
-          userId: author.id,
+          userId: authorId,
           publishedAt,
           createdAt: publishedAt,
         };

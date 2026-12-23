@@ -127,7 +127,7 @@ pnpm --filter @jcsoftdev/db db:migrate
 # 7. Bootstrap MinIO bucket (first time only)
 bash infra/minio/bootstrap.sh
 
-# 8. Seed sample data — projects, experiences and, once a user exists, posts (idempotent, safe to re-run)
+# 8. Seed sample data — projects, experiences, posts and, if there is no user, the site owner (idempotent, safe to re-run)
 pnpm --filter @jcsoftdev/db seed
 # For a fresh DB (truncate + re-seed), use:
 # pnpm --filter @jcsoftdev/db seed:reset --confirm
