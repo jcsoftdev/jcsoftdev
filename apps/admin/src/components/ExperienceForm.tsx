@@ -1,4 +1,3 @@
-import { DatePicker } from '@jcsoftdev/ui/forms/date-picker';
 import { FormGrid } from '@jcsoftdev/ui/forms/form-grid';
 import { Input } from '@jcsoftdev/ui/forms/input';
 import { Textarea } from '@jcsoftdev/ui/forms/textarea';
@@ -11,7 +10,7 @@ import { queryKeys } from '../lib/query.js';
 import { required } from '../lib/validators.js';
 import { FormField } from './ui/FormField.js';
 import { FormCard, FormLayout } from './ui/FormLayout.js';
-import { dateControl, textControl } from './ui/form-controls.js';
+import { textControl } from './ui/form-controls.js';
 
 interface ExperienceFormProps {
   experience?: Experience;
@@ -130,7 +129,7 @@ export function ExperienceForm({ experience, onSaved, onCancel }: ExperienceForm
             <form.Field name="startedAt" validators={{ onSubmit: required('Start date') }}>
               {(field) => (
                 <FormField field={field} id="exp-started-at-input" label="Started at">
-                  <DatePicker {...dateControl(field)} />
+                  <Input {...textControl(field)} type="date" />
                 </FormField>
               )}
             </form.Field>
@@ -143,7 +142,7 @@ export function ExperienceForm({ experience, onSaved, onCancel }: ExperienceForm
                   hint="Leave it empty for a current role."
                   optional
                 >
-                  <DatePicker {...dateControl(field)} />
+                  <Input {...textControl(field)} type="date" />
                 </FormField>
               )}
             </form.Field>

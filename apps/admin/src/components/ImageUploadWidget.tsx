@@ -39,6 +39,7 @@ export function ImageUploadWidget({ hasImage = false, onSuccess }: ImageUploadWi
     >
       <Dropzone
         mode="field"
+        multiple={false}
         accept={ACCEPTED_TYPES}
         maxSizeBytes={MAX_SIZE_BYTES}
         title={describe(upload.isPending, hasImage)}

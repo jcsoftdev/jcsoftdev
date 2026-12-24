@@ -2,6 +2,7 @@ import { LoginForm as KitLoginForm, type LoginValues } from '@jcsoftdev/ui/auth/
 import { UiStringsProvider } from '@jcsoftdev/ui/i18n';
 import type { ReactNode } from 'react';
 import { signIn } from '../lib/auth.js';
+import { email } from '../lib/validators.js';
 
 const EMAIL_ONLY_STRINGS = { enterIdentifier: 'Enter your email.' };
 
@@ -13,7 +14,9 @@ interface LoginFormProps {
 
 export function LoginForm({ notice, help, onSignedIn }: LoginFormProps) {
   async function handleSubmit({ identifier, password }: LoginValues) {
-    await signIn({ email: identifier, password });
+    const invalid = email({ value: identifier });
+    if (invalid) throw new Error(invalid);
+    await signIn({ email: identifier.trim(), password });
     onSignedIn();
   }
 

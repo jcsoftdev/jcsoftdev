@@ -13,6 +13,13 @@ interface FormLayoutProps {
   error: Error | null;
 }
 
+function reportUnfinishedDate(form: HTMLFormElement): boolean {
+  const dates = form.querySelectorAll<HTMLInputElement>('input[type="date"]');
+  const unfinished = [...dates].find((date) => date.validity.badInput);
+  unfinished?.reportValidity();
+  return unfinished !== undefined;
+}
+
 export function FormLayout(props: FormLayoutProps) {
   const { onSubmit, onCancel, main, aside, pending, dirty, error } = props;
 
@@ -23,6 +30,7 @@ export function FormLayout(props: FormLayoutProps) {
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
+        if (reportUnfinishedDate(event.currentTarget)) return;
         onSubmit();
       }}
     >
@@ -30,13 +38,20 @@ export function FormLayout(props: FormLayoutProps) {
         <div className="flex min-w-0 flex-col gap-4">{main}</div>
         <div className="flex min-w-0 flex-col gap-4">{aside}</div>
       </div>
-      {error && <Banner tone="danger">{error.message}</Banner>}
-      <FormFooter
-        className="-mx-4 bottom-(--app-bottom-bar,0px) bg-bg px-4 sm:-mx-7 sm:px-7"
-        busy={pending}
-        dirty={dirty}
-        {...(onCancel ? { onCancel } : {})}
-      />
+      <div className="-mx-4 sticky bottom-(--app-bottom-bar,0px) z-10 border-line border-t bg-bg px-4 sm:-mx-7 sm:px-7">
+        {error && (
+          <Banner tone="danger" className="mt-3">
+            {error.message}
+          </Banner>
+        )}
+        <FormFooter
+          sticky={false}
+          className="border-t-0 bg-transparent"
+          busy={pending}
+          dirty={dirty}
+          {...(onCancel ? { onCancel } : {})}
+        />
+      </div>
     </form>
   );
 }

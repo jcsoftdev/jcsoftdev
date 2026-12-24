@@ -92,14 +92,31 @@ describe('ExperienceForm — new experience', () => {
     await user.type(screen.getByRole('textbox', { name: /role/i }), 'Software Engineer');
     // displayOrder is a spinbutton (number input)
     await user.type(screen.getByRole('spinbutton', { name: /display order/i }), '1');
-    await user.type(screen.getByLabelText('Started at'), '01/02/2021');
-    await user.tab();
+    await user.type(screen.getByLabelText('Started at'), '2021-02-01');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalled();
       expect(JSON.stringify(mockCreate.mock.calls[0])).toContain('2021-02-01');
     });
+  });
+
+  it('does not save while a date is unfinished', async () => {
+    const user = userEvent.setup();
+    const { ExperienceForm } = await import('./ExperienceForm.js');
+    render(<ExperienceForm />, { wrapper });
+
+    await user.type(screen.getByRole('textbox', { name: /company/i }), 'Acme Corp');
+    await user.type(screen.getByRole('textbox', { name: /role/i }), 'Software Engineer');
+    await user.type(screen.getByRole('spinbutton', { name: /display order/i }), '1');
+    await user.type(screen.getByLabelText('Started at'), '2021-02-01');
+    const endedAt = screen.getByLabelText(/ended at/i) as HTMLInputElement;
+    Object.defineProperty(endedAt, 'validity', { value: { badInput: true } });
+    const report = vi.spyOn(endedAt, 'reportValidity').mockReturnValue(false);
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(report).toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it('shows validation error when required fields are empty', async () => {
@@ -143,8 +160,7 @@ describe('ExperienceForm — new experience', () => {
     await user.type(screen.getByRole('textbox', { name: /company/i }), 'Acme Corp');
     await user.type(screen.getByRole('textbox', { name: /role/i }), 'Software Engineer');
     await user.type(screen.getByRole('spinbutton', { name: /display order/i }), '1');
-    await user.type(screen.getByLabelText('Started at'), '01/02/2021');
-    await user.tab();
+    await user.type(screen.getByLabelText('Started at'), '2021-02-01');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => {

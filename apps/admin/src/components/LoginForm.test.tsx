@@ -48,6 +48,7 @@ describe('LoginForm', () => {
 
   it.each([
     ['', 'secret', /^enter your email\.$/i],
+    ['not-an-email', 'secret', /valid email/i],
     ['admin@example.com', '', /enter your password/i],
   ])('does not send email %j with password %j', async (email, password, message) => {
     const { submit } = setup();

@@ -1,4 +1,3 @@
-import { DatePicker } from '@jcsoftdev/ui/forms/date-picker';
 import { Input } from '@jcsoftdev/ui/forms/input';
 import { toast } from '@jcsoftdev/ui/overlays/toaster';
 import { useForm, useStore } from '@tanstack/react-form';
@@ -13,7 +12,7 @@ import { required, slug } from '../lib/validators.js';
 import { ImageUploadWidget } from './ImageUploadWidget.js';
 import { FormField } from './ui/FormField.js';
 import { FormCard, FormLayout } from './ui/FormLayout.js';
-import { dateControl, textControl } from './ui/form-controls.js';
+import { textControl } from './ui/form-controls.js';
 import { MarkdownField } from './ui/MarkdownField.js';
 
 interface ProjectFormProps {
@@ -197,14 +196,14 @@ export function ProjectForm({ project, onSaved, onCancel }: ProjectFormProps) {
             <form.Field name="startedAt">
               {(field) => (
                 <FormField field={field} id="started-at-input" label="Started at" optional>
-                  <DatePicker {...dateControl(field)} />
+                  <Input {...textControl(field)} type="date" />
                 </FormField>
               )}
             </form.Field>
             <form.Field name="endedAt">
               {(field) => (
                 <FormField field={field} id="ended-at-input" label="Ended at" optional>
-                  <DatePicker {...dateControl(field)} />
+                  <Input {...textControl(field)} type="date" />
                 </FormField>
               )}
             </form.Field>
