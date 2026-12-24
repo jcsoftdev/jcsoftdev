@@ -194,10 +194,10 @@ NODE_ENV=production
 PORT=3000
 POSTGRES_USER=jcsoftdev
 POSTGRES_PASSWORD=<paso 1, mismo del Compose>
-DATABASE_URL=postgresql://jcsoftdev:<password>@pgbouncer:5432/jcsoftdev
+DATABASE_URL=postgresql://jcsoftdev:<password>@jcsoftdev-infrastructure-4dm0xl-pgbouncer-1:5432/jcsoftdev
 DATABASE_DIRECT_URL=postgresql://jcsoftdev:<password>@postgres:5432/jcsoftdev
 VALKEY_URL=redis://valkey:6379
-MINIO_ENDPOINT=http://minio:9000
+MINIO_ENDPOINT=http://jcsoftdev-infrastructure-4dm0xl-minio-1:9000
 MINIO_ACCESS_KEY=jcsoftdev_admin
 MINIO_SECRET_KEY=<MINIO_ROOT_PASSWORD del Compose>
 MINIO_BUCKET_MEDIA=jcsoftdev-media
@@ -516,6 +516,7 @@ La API S3 (`:9000`) tampoco está expuesta públicamente — solo es alcanzable 
 | web SSR falla, `Cannot find module` | Stage 2 solo copia `dist/`, faltan `node_modules` | Stage 2 debe copiar `/repo` completo del stage build |
 | Terminal muestra `bash: not found` | Imagen es Alpine, no tiene bash | Usar `/bin/sh` en el Docker Terminal de Dokploy |
 | admin blank page en `/dashboard` | Requiere autenticación — comportamiento normal | Ir a `/login`, ingresar email, recibir magic link |
+| `SASL authentication failed` intermitente en el log del api | `DATABASE_URL` usa el nombre corto `pgbouncer`, que en `dokploy-network` también resuelve al de otro proyecto | Usar el nombre completo del container |
 | Magic link no llega | El log del api dice `Cloudflare email error` o `magic-link.email_not_allowed` | Revisar `CLOUDFLARE_EMAIL_TOKEN` y `SIGN_IN_INBOX`, o `ADMIN_EMAILS` |
 | MinIO uploads timeout | Bucket no existe | Correr bootstrap (paso 3.5) |
 
@@ -549,9 +550,9 @@ docker exec $(docker ps -qf name=postgres) psql -U jcsoftdev -d jcsoftdev \
 | DNS interno (dokploy-network) | Qué resuelve |
 |-------------------------------|--------------|
 | `postgres:5432` | Postgres directo (migraciones, DDL) |
-| `pgbouncer:5432` | Pool de connections (queries de app) |
+| `jcsoftdev-infrastructure-4dm0xl-pgbouncer-1:5432` | Pool de connections (queries de app). El nombre corto `pgbouncer` también lo usa wappido |
 | `valkey:6379` | Redis-compat cache |
-| `minio:9000` | S3 API |
+| `jcsoftdev-infrastructure-4dm0xl-minio-1:9000` | S3 API. El nombre corto `minio` también lo usan otros proyectos |
 | `plausible-db:5432` | Postgres de Plausible |
 | `plausible-events-db:8123` | ClickHouse de Plausible |
 
