@@ -51,39 +51,26 @@ name: Seed sync
 #
 #      set -euo pipefail
 #
-#      d=/etc/dokploy/applications/jcsoftdev-api-ctef5b/code
-#      [ -f "$d/docker-compose.prod.yml" ] || { echo "FAIL: no compose in $d"; exit 1; }
-#      cd "$d"
-#
 #      api=$(docker ps --filter "name=jcsoftdev-api" --format '{{.ID}}' | head -1)
 #      [ -n "$api" ] || { echo "FAIL: no running jcsoftdev-api container"; exit 1; }
 #      DB=$(docker exec "$api" printenv DATABASE_DIRECT_URL 2>/dev/null || true)
 #      VK=$(docker exec "$api" printenv VALKEY_URL 2>/dev/null || true)
 #      [ -n "$DB" ] || { echo "FAIL: DATABASE_DIRECT_URL not in the api container"; exit 1; }
 #
-#      export CLICKHOUSE_PASSWORD=unused-by-seed-sync
+#      docker run --rm --pull never --network dokploy-network \
+#        -e NODE_ENV=production -e DATABASE_DIRECT_URL="$DB" -e VALKEY_URL="$VK" \
+#        -w /repo/packages/db ghcr.io/jcsoftdev/jcsoftdev-api:main \
+#        bun run src/seeds/sync.ts --confirm
 #
-#      docker compose -p jcsoftdev-seed-sync -f docker-compose.prod.yml \
-#        --profile sync run --build --rm --no-deps \
-#        -e DATABASE_DIRECT_URL="$DB" -e VALKEY_URL="$VK" syncer
+#    Three details in there are load-bearing:
 #
-#    Five details in there are load-bearing, each learned the hard way:
-#
-#    - The path is pinned to one application. /etc/dokploy/applications/*/code
-#      lists every project on the server, and more than one may carry a
-#      docker-compose.prod.yml — a glob can pick the wrong repository entirely.
-#    - --no-deps. That compose file also defines postgres, valkey, minio and
-#      plausible. Without it, `compose run` starts a second copy of the whole
-#      stack next to the one Dokploy manages. -p keeps compose from adopting or
-#      tearing down containers it does not own.
-#    - The credentials are read from the running api container. The checkout has
-#      no .env, so ${POSTGRES_USER} and friends would interpolate to empty and
-#      the sync would fail authenticating. Reading them at run time avoids
+#    - It runs the image Dokploy just pulled, not `docker exec` in the running
+#      container: during a rollout that can still be the previous version, whose
+#      older data.ts would overwrite the new rows.
+#    - --pull never. The image must be the one Dokploy deployed; if it is
+#      missing, failing is better than syncing some other version.
+#    - The credentials are read from the running api container, which avoids
 #      keeping a second copy of the production password inside the schedule.
-#    - CLICKHOUSE_PASSWORD. Compose refuses to parse the file while it is unset,
-#      even though ClickHouse never starts here. The value is a placeholder.
-#    - --build. Without it compose reuses the last syncer image, whose data.ts
-#      may be older than the checkout.
 #
 # 2. Add the schedule's id as the repository secret DOKPLOY_SYNC_SCHEDULE_ID.
 

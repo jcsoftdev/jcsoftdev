@@ -326,6 +326,27 @@ jobs:
     uses: ./.github/workflows/seed-sync.yml
     secrets: inherit
 
+  images:
+    name: Image (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, api, admin]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and publish unless this content is already published
+        run: .github/scripts/app-image.sh build "${{ matrix.app }}"
+
   # ── Deploy — blocking, main only ────────────────────────────────────────────
   # CI owns deployment. Dokploy's own `autoDeploy` must be OFF for these apps,
   # otherwise both fire and race.
@@ -342,8 +363,11 @@ jobs:
   deploy:
     name: Deploy (${{ matrix.app.name }})
     runs-on: ubuntu-latest
-    needs: ci
+    needs: [ci, images]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
 
     # Dokploy runs a single global deployment queue, so triggering three apps at
     # once just makes two of them sit in `waiting` while we poll. One at a time
@@ -383,8 +407,26 @@ jobs:
             exit 1
           fi
 
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Compare with the deployed image
+        id: image
+        run: |
+          set -euo pipefail
+          needs_deploy=$(.github/scripts/app-image.sh needs-deploy "$APP_NAME")
+          echo "needs_deploy=$needs_deploy" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Point the main tag at this image
+        if: steps.image.outputs.needs_deploy == 'true'
+        run: .github/scripts/app-image.sh promote "$APP_NAME"
+
       - name: Trigger deployment
         id: trigger
+        if: steps.image.outputs.needs_deploy == 'true'
         run: |
           set -euo pipefail
           # Recorded before the request so the poll below can tell our
@@ -400,6 +442,7 @@ jobs:
           echo "Triggered $APP_NAME for ${GITHUB_SHA}"
 
       - name: Wait for the deployment to finish
+        if: steps.image.outputs.needs_deploy == 'true'
         run: |
           set -uo pipefail
           started_at="${{ steps.trigger.outputs.started_at }}"
@@ -429,11 +472,6 @@ jobs:
             case "$status" in
               done)
                 echo "$APP_NAME deployed — $built"
-                # main may have advanced between the push and the build, which
-                # is fine: newer is still correct. Worth saying out loud though.
-                if [[ "$built" != *"$GITHUB_SHA"* ]]; then
-                  echo "::warning::Built $built, not ${GITHUB_SHA}. main moved ahead during the build."
-                fi
                 exit 0
                 ;;
               error)
@@ -450,3 +488,7 @@ jobs:
           echo "::error::No deployment for $APP_NAME reached a terminal state within ${TIMEOUT_SECONDS}s."
           echo "This is the failure mode that used to be silent — check the Dokploy queue."
           exit 1
+
+      - name: Remember the deployed image
+        if: steps.image.outputs.needs_deploy == 'true'
+        run: .github/scripts/app-image.sh mark-deployed "$APP_NAME"

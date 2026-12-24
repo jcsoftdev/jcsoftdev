@@ -145,51 +145,21 @@ Crea el bucket `jcsoftdev-media` y lo expone como público read-only.
 | Tab     | Campo              | Valor                    |
 |---------|--------------------|--------------------------|
 | General | Name               | `api`                    |
-| Source  | Provider           | Git (GitHub App)         |
-| Source  | Repository         | `jcsoftdev/jcsoftdev`    |
-| Source  | Branch             | `main`                   |
-| Build   | Build Type         | `Dockerfile`             |
-| Build   | Dockerfile Path    | `apps/api/Dockerfile`    |
-| Build   | Build Context (⚠️) | `.`                      |
+| Source  | Provider | Docker |
+| Source  | Image    | `ghcr.io/jcsoftdev/jcsoftdev-api:main` |
 
-> ⚠️ **Build Context debe ser `.`** (punto = raíz del repo), NO `apps/api`. El Dockerfile usa `COPY` relativo a la raíz del monorepo.
+El VPS no construye nada: baja la imagen que publicó el job `images` de `.github/workflows/ci.yml` (ver §14).
 
 ### 4.2 Dockerfile del api
 
-El Dockerfile usa **dos stages**:
+`apps/api/Dockerfile` usa **dos stages**:
 
-1. **Stage `deps`**: Node 24 Alpine + pnpm — instala dependencias del monorepo filtrando `@jcsoftdev/api`.
-2. **Stage `runtime`**: `oven/bun:1-alpine` — copia `/repo` completo del stage anterior y arranca con `bun run src/index.ts`.
+1. **Stage `deps`**: Node 24 Alpine + pnpm — instala solo dependencias de producción, filtrando `@jcsoftdev/api`. Borra `next`, que llega únicamente como peer opcional de better-auth y pesa ~400 MB.
+2. **Stage `runtime`**: `oven/bun:1-alpine` — copia las dependencias en una capa y el código en otra, y arranca con `bun run src/index.ts`. Si `pnpm-lock.yaml` no cambió, el VPS solo baja la capa de código.
 
 > ⚠️ **No compilar a binario** con `bun build --compile`. Un binario compilado en Alpine (musl libc) no corre en imágenes glibc (distroless, debian-slim), resultando en exit 255 sin logs. Usar `bun run src/index.ts` directamente desde `oven/bun:1-alpine`.
 
 > ℹ️ **El CMD solo arranca el servidor — no corre migraciones ni seed.** Antes lo hacía (`migrate.ts && seeds/index.ts && index.ts` en cada arranque del container), duplicando el Pre Deploy migrator (§4.6) y compitiendo contra un drizzle migrator sin lock. Se eligió un único mecanismo de migración: el Pre Deploy Command. El runtime corre como el usuario no-root `bun` (built-in en `oven/bun:1-alpine`), no como root.
-
-```dockerfile
-# Stage 1: Install dependencies with Node+pnpm
-FROM node:24-alpine AS deps
-WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@10 --activate
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
-COPY packages/config/package.json packages/config/
-COPY packages/db/package.json packages/db/
-COPY packages/mdx-runtime/package.json packages/mdx-runtime/
-COPY apps/api/package.json apps/api/
-RUN pnpm install --frozen-lockfile --filter @jcsoftdev/api...
-COPY packages/config ./packages/config
-COPY packages/db ./packages/db
-COPY packages/mdx-runtime ./packages/mdx-runtime
-COPY apps/api ./apps/api
-
-# Stage 2: Runtime with Bun
-FROM oven/bun:1-alpine AS runtime
-WORKDIR /repo
-COPY --from=deps --chown=bun:bun /repo /repo
-WORKDIR /repo/apps/api
-USER bun
-EXPOSE 3000
-CMD ["bun", "run", "src/index.ts"]
-```
 
 ### 4.3 Zod v4 — env.ts (fix ya aplicado)
 
@@ -286,6 +256,14 @@ docker build -t jcsoftdev-migrator:latest -f packages/db/Dockerfile . \
 
 > 💡 **Alternativa manual** (sin Pre Deploy): usa el Docker Terminal de Dokploy → selecciona el container `running` del api → `/bin/sh` → `cd /repo/packages/db && bun run src/migrate.ts`. Útil para hotfixes o si el Pre Deploy no está configurado aún.
 
+> ⚠️ **Con Source = Docker este comando no puede correr**: necesita el checkout del repo. La imagen del api ya trae las migraciones y el seed; el equivalente, en el VPS, es:
+>
+> ```bash
+> docker run --rm --network dokploy-network -e DATABASE_DIRECT_URL="<url directa>" \
+>   -w /repo/packages/db ghcr.io/jcsoftdev/jcsoftdev-api:main \
+>   sh -c 'bun run src/migrate.ts && bun run src/seeds/index.ts'
+> ```
+
 ### 4.7 Deploy
 
 Click **Deploy**. El Pre Deploy corre primero, luego el build. El container debe quedar `running`.
@@ -309,56 +287,16 @@ curl https://api.jcsoftdev.com/api/v1/projects
 | Tab     | Campo           | Valor                    |
 |---------|-----------------|--------------------------|
 | General | Name            | `web`                    |
-| Source  | Repository      | `jcsoftdev/jcsoftdev`    |
-| Source  | Branch          | `main`                   |
-| Build   | Build Type      | `Dockerfile`             |
-| Build   | Dockerfile Path | `apps/web/Dockerfile`    |
-| Build   | Build Context   | `.`                      |
+| Source  | Provider | Docker |
+| Source  | Image    | `ghcr.io/jcsoftdev/jcsoftdev-web:main` |
+
+El VPS no construye nada: baja la imagen que publicó el job `images` de `.github/workflows/ci.yml` (ver §14).
 
 ### 5.2 Dockerfile del web
 
 Las variables `PUBLIC_*` de Astro/Vite son **build-time** — deben estar disponibles durante el `pnpm run build`, no solo en runtime. El Dockerfile debe pasar los `ARG` antes del build:
 
-```dockerfile
-# Stage 1: Install dependencies and build
-FROM node:24-alpine AS build
-WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@10 --activate
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
-COPY packages/config/package.json packages/config/
-COPY packages/animations/package.json packages/animations/
-COPY packages/ui/package.json packages/ui/
-COPY packages/types/package.json packages/types/
-COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile --filter @jcsoftdev/web...
-COPY packages/config ./packages/config
-COPY packages/animations ./packages/animations
-COPY packages/ui ./packages/ui
-COPY packages/types ./packages/types
-COPY apps/web ./apps/web
-WORKDIR /repo/apps/web
-# Build-time env vars (Vite/Astro PUBLIC_* se inyectan en build, no en runtime)
-ARG PUBLIC_API_URL=https://api.jcsoftdev.com
-ARG PUBLIC_PLAUSIBLE_HOST=https://analytics.jcsoftdev.com
-ARG PLAUSIBLE_DOMAIN=jcsoftdev.com
-ENV PUBLIC_API_URL=${PUBLIC_API_URL}
-ENV PUBLIC_PLAUSIBLE_HOST=${PUBLIC_PLAUSIBLE_HOST}
-ENV PLAUSIBLE_DOMAIN=${PLAUSIBLE_DOMAIN}
-RUN pnpm run build
-
-# Stage 2: Runtime
-FROM node:24-alpine AS runtime
-WORKDIR /repo
-COPY --from=build --chown=node:node /repo /repo
-WORKDIR /repo/apps/web
-EXPOSE 4321
-ENV HOST=0.0.0.0
-ENV PORT=4321
-USER node
-CMD ["node", "./dist/server/entry.mjs"]
-```
-
-> ⚠️ El Stage 2 debe copiar el `/repo` **completo** del stage de build (no solo `dist/`). El servidor SSR de Astro necesita `node_modules` en runtime.
+Ver `apps/web/Dockerfile`. El runtime necesita `node_modules` además de `dist/` (React, satori, sharp y resvg se cargan en ejecución), pero solo las dependencias de producción. Van en una capa separada de `dist/`, así que un cambio de contenido no vuelve a bajarlas.
 
 ### 5.3 Environment
 
@@ -392,11 +330,10 @@ curl -I https://jcsoftdev.com
 | Tab     | Campo           | Valor                      |
 |---------|-----------------|----------------------------|
 | General | Name            | `admin`                    |
-| Source  | Repository      | `jcsoftdev/jcsoftdev`      |
-| Source  | Branch          | `main`                     |
-| Build   | Build Type      | `Dockerfile`               |
-| Build   | Dockerfile Path | `apps/admin/Dockerfile`    |
-| Build   | Build Context   | `.`                        |
+| Source  | Provider | Docker |
+| Source  | Image    | `ghcr.io/jcsoftdev/jcsoftdev-admin:main` |
+
+El VPS no construye nada: baja la imagen que publicó el job `images` de `.github/workflows/ci.yml` (ver §14).
 
 ### 6.2 Environment (build-time, Vite)
 
@@ -496,7 +433,7 @@ Con **Autodeploy ON** y **Pre Deploy configurado**: Dokploy detecta el push → 
 git push origin main
 ```
 
-Con **Autodeploy ON** → deploy automático en todos los servicios.
+CI despliega solo las apps cuyo contenido cambió (ver §14). **Autodeploy** debe quedar OFF en Dokploy.
 
 ### 9.3 Rollback
 
@@ -622,23 +559,38 @@ docker exec $(docker ps -qf name=postgres) psql -U jcsoftdev -d jcsoftdev \
 
 ```
 1. local: git push origin main
-2. Dokploy autodeploy detecta commit
-3. Pre-Deploy: docker build jcsoftdev-migrator + docker run
-   ├─ FAIL → abort, api viejo sigue ✅
-   └─ OK → continúa
-4. Build: apps/api/Dockerfile (Node deps + Bun runtime)
-5. Deploy: container nuevo, swap atómico
-6. Health check pasa → tráfico al container nuevo
-7. Container viejo se baja
-
-Tiempo total: ~3-5 min por release (incluyendo migrator build).
+2. GitHub Actions, en paralelo:
+   ├─ job ci: lint, typecheck, tests, migraciones contra una base de prueba
+   └─ job images: publica web, api y admin en GHCR, solo si su contenido cambió
+3. job deploy, app por app:
+   ├─ la imagen ya está desplegada → no hace nada
+   └─ no → mueve la etiqueta `main`, pide el deploy a Dokploy y espera el resultado
+4. Dokploy baja la imagen y reemplaza el container
 ```
+
+Cada imagen lleva tres clases de etiqueta:
+
+| Etiqueta        | Qué señala |
+|-----------------|------------|
+| `in-<hash>`     | El contenido: hash de los archivos que copia el Dockerfile de la app. Si ya existe, no se construye otra vez. |
+| `main`          | La que Dokploy baja. |
+| `deployed`      | La última que Dokploy confirmó. Solo se mueve tras un deploy exitoso, así que uno cancelado o fallido se reintenta en el siguiente push. |
+
+La lista de archivos sale de las líneas `COPY` del propio Dockerfile (`.github/scripts/app-image.sh`), que por eso deben ocupar una sola línea.
+
+Para volver a una versión anterior: Dokploy → app → Source → Image, y poner la etiqueta `in-<hash>` que se quiera. Para desplegar otra vez sin cambios de código, usar **Deploy** en Dokploy.
+
+### Pasar una app de "Git" a "Docker"
+
+1. Esperar a que CI publique su imagen (GitHub → Packages).
+2. Dar a Dokploy acceso de lectura al paquete, o hacerlo público: el repositorio ya lo es.
+3. Cambiar el Source como en §4.1, §5.1 o §6.1 y pulsar **Deploy**.
+4. Solo para `api`: cambiar enseguida el script del schedule de seed-sync por el de `.github/workflows/seed-sync.yml`. El anterior lee el checkout que Dokploy hacía al construir; al dejar de actualizarse, escribiría en producción un `data.ts` viejo. No hacer push a `main` entre un cambio y el otro.
 
 ---
 
 ## 15. Próximos pasos opcionales
 
-- Push del migrator image a GHCR para evitar rebuild en cada deploy → reduce Pre Deploy a ~5s.
 - Configurar alertas (Dokploy → Notifications) a Slack/Discord on deploy failure.
 - Cache purge de Cloudflare en cada deploy del web via Post Deploy Command.
 - Backup off-site con rclone a Backblaze B2 o Cloudflare R2.

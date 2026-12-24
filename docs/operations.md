@@ -492,7 +492,9 @@ See `docs/dokploy.md` for the full Dokploy deployment guide.
 Quick reference for re-deploying after a code change:
 
 1. Push to `main` → CI runs lint + typecheck + test + migration gate + blocking DB integration tests.
-2. If CI passes, Dokploy webhook triggers a redeploy of the `api` application.
+2. The `images` job publishes the image of each app whose files changed, and
+   once CI passes the `deploy` job asks Dokploy to pull it. Apps that did not
+   change are neither built nor redeployed (see `docs/dokploy.md` §14).
 3. Migrations run automatically via the api service's **Pre Deploy Command**
    (`docker-compose.prod.yml`'s `migrator` service, built from
    `packages/db/Dockerfile`) — this is the ONLY migration mechanism (H3 fix).
@@ -537,19 +539,9 @@ the two secrets `deploy` already needs. Setup — the schedule itself and
 `DOKPLOY_SYNC_SCHEDULE_ID` — is documented at the top of
 `.github/workflows/seed-sync.yml`.
 
-To run it by hand on the server, do it **from a repo checkout** — not from the
-Dokploy infrastructure stack:
-
-```bash
-cd /etc/dokploy/applications/<any-app>/code   # Dokploy clones the repo per application
-CLICKHOUSE_PASSWORD=unused docker compose -f docker-compose.prod.yml --profile sync run --build --rm syncer
-```
-
-The directory matters. The infrastructure stack in Dokploy is a **raw compose
-file pasted into the UI**, not this repository's `docker-compose.prod.yml` — it
-has no `migrator` and no `syncer`, and `build: context: .` needs the repo anyway.
-Both one-shot services only exist in the per-application checkout, which is also
-how the Pre Deploy Command reaches the migrator.
+To run it by hand on the server, use the `docker run` command in the same file. It
+runs the api image Dokploy already pulled, so it needs no repo checkout and builds
+nothing.
 
 **Pre-deploy checklist for migration-bearing commits:**
 1. Take a Postgres snapshot (Dokploy backup or `pg_dump`).
