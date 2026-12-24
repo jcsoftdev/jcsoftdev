@@ -49,6 +49,19 @@ function serializeExperience(experience: Experience) {
   };
 }
 
+async function findIdAtOrder(db: DbClient, displayOrder: number): Promise<string | undefined> {
+  const [row] = await db
+    .select({ id: experiences.id })
+    .from(experiences)
+    .where(eq(experiences.displayOrder, displayOrder))
+    .limit(1);
+  return row?.id;
+}
+
+function orderTaken(displayOrder: number) {
+  return { error: `Display order ${displayOrder} is already in use. Choose a different value.` };
+}
+
 // ---------------------------------------------------------------------------
 // Router factory
 // ---------------------------------------------------------------------------
@@ -88,20 +101,8 @@ export function createExperiencesRouter(db: DbClient, valkey: ValkeyClient) {
     .post('/', requireAuth(), requireAdmin(), zv422('json', CreateExperienceSchema), async (c) => {
       const body = c.req.valid('json') as CreateExperienceInput;
 
-      // displayOrder uniqueness check (unique constraint in schema — guard here for 409)
-      const existing = await db
-        .select({ id: experiences.id })
-        .from(experiences)
-        .where(eq(experiences.displayOrder, body.displayOrder))
-        .limit(1);
-
-      if (existing.length > 0) {
-        return c.json(
-          {
-            error: `displayOrder ${body.displayOrder} is already in use. Choose a different value.`,
-          },
-          409
-        );
+      if (await findIdAtOrder(db, body.displayOrder)) {
+        return c.json(orderTaken(body.displayOrder), 409);
       }
 
       const result = await db
@@ -168,6 +169,11 @@ export function createExperiencesRouter(db: DbClient, valkey: ValkeyClient) {
 
         if (!current) {
           return c.json({ error: 'Experience not found' }, 404);
+        }
+
+        if (body.displayOrder != null) {
+          const holder = await findIdAtOrder(db, body.displayOrder);
+          if (holder && holder !== id) return c.json(orderTaken(body.displayOrder), 409);
         }
 
         // Build update payload. An explicit `null` must stay `null` so Drizzle

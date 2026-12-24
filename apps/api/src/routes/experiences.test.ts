@@ -405,6 +405,37 @@ describe('PATCH /api/v1/experiences/:id', () => {
     expect(valkey.del).toHaveBeenCalledWith('public:portfolio:v1');
   });
 
+  it.each([
+    ['another role', 'other-id', 409],
+    ['the same role', EXP_ID, 200],
+  ])('answers when the display order belongs to %s', async (_holder, holderId, status) => {
+    const db = createMockDb();
+    const selectReturning = (id: string) =>
+      partialMock<ReturnType<DbClient['select']>>({
+        from: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue([{ id }]),
+      });
+    vi.mocked(db.select)
+      .mockReturnValueOnce(selectReturning(EXP_ID))
+      .mockReturnValueOnce(selectReturning(holderId));
+    vi.mocked(db.update).mockReturnValue(
+      partialMock({
+        set: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        returning: vi.fn().mockResolvedValue([sampleExperience]),
+      })
+    );
+
+    const res = await buildApp(db, createMockValkey()).request(`/api/v1/experiences/${EXP_ID}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayOrder: 2 }),
+    });
+
+    expect(res.status).toBe(status);
+  });
+
   it('returns 404 when experience not found', async () => {
     const db = createMockDb();
     const valkey = createMockValkey();
