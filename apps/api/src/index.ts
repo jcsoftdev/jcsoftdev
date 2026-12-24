@@ -1,10 +1,9 @@
 import { createClient } from '@jcsoftdev/db';
 import { serve } from 'bun';
-import { Resend } from 'resend';
 import { createApp } from './app.js';
 import { env } from './env.js';
 import { createAuthInstance } from './lib/auth-config.js';
-import { sendMagicLink } from './lib/email.js';
+import { createCloudflareEmailSender, sendMagicLink } from './lib/email.js';
 import { createMinioPresigner } from './lib/minio.js';
 import { createValkeyClient } from './lib/valkey.js';
 import { authMiddleware } from './middleware/auth.js';
@@ -15,7 +14,10 @@ import { authMiddleware } from './middleware/auth.js';
 
 const valkey = createValkeyClient(env.VALKEY_URL);
 const db = createClient(env.DATABASE_URL);
-const resend = new Resend(env.RESEND_API_KEY);
+const sendEmail = createCloudflareEmailSender({
+  accountId: env.CLOUDFLARE_ACCOUNT_ID,
+  apiToken: env.CLOUDFLARE_EMAIL_TOKEN,
+});
 
 const presigner = createMinioPresigner({
   endpoint: env.MINIO_ENDPOINT,
@@ -36,10 +38,8 @@ const auth = createAuthInstance({
   nodeEnv: env.NODE_ENV,
   corsOrigins: env.CORS_ORIGINS,
   adminEmails: env.ADMIN_EMAILS,
-  resendFromEmail: env.RESEND_FROM_EMAIL,
-  sendMagicLinkEmail: async ({ email, url }) => {
-    await sendMagicLink({ email, url, fromEmail: env.RESEND_FROM_EMAIL }, resend);
-  },
+  sendMagicLinkEmail: ({ url }) =>
+    sendMagicLink({ inbox: env.SIGN_IN_INBOX, url, fromEmail: env.EMAIL_FROM }, sendEmail),
   valkeyClient: valkey,
   dbClient: db,
 });

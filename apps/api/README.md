@@ -20,8 +20,10 @@ All variables are validated at startup via `src/env.ts` (Zod 4). Missing or malf
 | `BETTER_AUTH_SECRET` | Yes | — | Secret key for better-auth (min 32 chars) |
 | `BETTER_AUTH_URL` | Yes | — | Public URL of this API (e.g. `https://api.jcsoftdev.com`) |
 | `COOKIE_DOMAIN` | No | — | Cookie domain for cross-subdomain auth. Omit in local dev. |
-| `RESEND_API_KEY` | Yes | — | Resend API key for transactional email |
-| `RESEND_FROM_EMAIL` | Yes | — | Sender email (must be a verified Resend domain) |
+| `CLOUDFLARE_ACCOUNT_ID` | Yes | — | Cloudflare account that sends the email |
+| `CLOUDFLARE_EMAIL_TOKEN` | Yes | — | Cloudflare API token with only Email Sending: Edit |
+| `EMAIL_FROM` | Yes | — | Sender, on a domain with Email Sending enabled |
+| `SIGN_IN_INBOX` | Yes | — | Where sign-in links are delivered; a verified destination address in that account |
 | `MINIO_ENDPOINT` | Yes | — | MinIO endpoint (e.g. `http://localhost:9000`) |
 | `MINIO_REGION` | No | `us-east-1` | S3 region (MinIO ignores but SDK requires) |
 | `MINIO_ACCESS_KEY` | Yes | — | MinIO access key |

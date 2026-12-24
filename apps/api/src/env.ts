@@ -40,9 +40,10 @@ export const EnvSchema = z.object({
         .filter((email) => email.length > 0)
     ),
 
-  // Resend (transactional email — magic-link)
-  RESEND_API_KEY: z.string().min(1),
-  RESEND_FROM_EMAIL: z.email(),
+  CLOUDFLARE_ACCOUNT_ID: z.string().min(1),
+  CLOUDFLARE_EMAIL_TOKEN: z.string().min(1),
+  EMAIL_FROM: z.email(),
+  SIGN_IN_INBOX: z.email(),
 
   // MinIO (S3-compatible object storage)
   MINIO_ENDPOINT: z.string().min(1),

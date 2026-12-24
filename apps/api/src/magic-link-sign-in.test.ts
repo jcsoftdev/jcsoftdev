@@ -30,7 +30,6 @@ async function appWithOwner() {
     nodeEnv: 'test',
     corsOrigins: [ADMIN_URL],
     adminEmails: [OWNER.email],
-    resendFromEmail: 'noreply@example.com',
     sendMagicLinkEmail: async ({ url }) => {
       sentLinks.push(url);
     },

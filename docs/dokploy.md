@@ -205,8 +205,10 @@ CORS_ORIGINS=https://jcsoftdev.com,https://admin.jcsoftdev.com
 ADMIN_EMAILS=hello@jcsoftdev.com
 BETTER_AUTH_SECRET=<paso 1>
 BETTER_AUTH_URL=https://api.jcsoftdev.com
-RESEND_API_KEY=<tu key real de Resend>
-RESEND_FROM_EMAIL=noreply@jcsoftdev.com
+CLOUDFLARE_ACCOUNT_ID=<id de la cuenta de Cloudflare>
+CLOUDFLARE_EMAIL_TOKEN=<token con permiso Email Sending: Edit>
+EMAIL_FROM=noreply@mail.jcsoftdev.com
+SIGN_IN_INBOX=<bandeja verificada en Cloudflare>
 ```
 
 > Las passwords deben coincidir **exacto** con las del Compose infra.
@@ -514,7 +516,7 @@ La API S3 (`:9000`) tampoco está expuesta públicamente — solo es alcanzable 
 | web SSR falla, `Cannot find module` | Stage 2 solo copia `dist/`, faltan `node_modules` | Stage 2 debe copiar `/repo` completo del stage build |
 | Terminal muestra `bash: not found` | Imagen es Alpine, no tiene bash | Usar `/bin/sh` en el Docker Terminal de Dokploy |
 | admin blank page en `/dashboard` | Requiere autenticación — comportamiento normal | Ir a `/login`, ingresar email, recibir magic link |
-| Magic link no llega | `RESEND_API_KEY` es placeholder | Reemplazar con key real de Resend en env del api |
+| Magic link no llega | El log del api dice `Cloudflare email error` o `magic-link.email_not_allowed` | Revisar `CLOUDFLARE_EMAIL_TOKEN` y `SIGN_IN_INBOX`, o `ADMIN_EMAILS` |
 | MinIO uploads timeout | Bucket no existe | Correr bootstrap (paso 3.5) |
 
 ### Logs útiles

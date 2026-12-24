@@ -1,91 +1,78 @@
-/**
- * Email helpers — Phase 4
- *
- * Wraps Resend SDK for sending magic-link emails.
- * The Resend client is injected as a parameter so callers (and tests)
- * can swap it for a fake without mocking the module.
- */
+import { z } from 'zod';
 
-/**
- * Minimal interface we need from the Resend SDK.
- * Using a structural type rather than the concrete Resend class keeps
- * this module testable without importing the real SDK in tests.
- */
-export interface ResendEmailsClient {
-  emails: {
-    send(payload: {
-      from: string;
-      to: string;
-      subject: string;
-      text: string;
-      html: string;
-    }): Promise<{ data: { id: string } | null; error: { message: string } | null }>;
+const SEND_TIMEOUT_MS = 10_000;
+
+const SendResponseSchema = z.object({
+  success: z.boolean(),
+  errors: z.array(z.object({ message: z.string() })).default([]),
+  result: z
+    .object({
+      permanent_bounces: z.array(z.string()),
+      suppressed_recipients: z.array(z.string()),
+    })
+    .nullish(),
+});
+
+export interface EmailMessage {
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+export type SendEmail = (message: EmailMessage) => Promise<void>;
+
+export interface CloudflareEmailConfig {
+  accountId: string;
+  apiToken: string;
+  fetch?: (url: string, init: RequestInit) => Promise<Response>;
+}
+
+export function createCloudflareEmailSender(config: CloudflareEmailConfig): SendEmail {
+  const { accountId, apiToken, fetch: request = fetch } = config;
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/email/sending/send`;
+
+  return async (message) => {
+    const response = await request(endpoint, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    const body = SendResponseSchema.safeParse(await response.json().catch(() => null));
+    const refusal = describeRefusal(response, body.data);
+    if (refusal) throw new Error(`Cloudflare email error: ${refusal}`);
   };
 }
 
-/** How long to wait for Resend before aborting the send (ms). */
-const SEND_TIMEOUT_MS = 10_000;
+function describeRefusal(
+  response: Response,
+  body: z.infer<typeof SendResponseSchema> | undefined
+): string | null {
+  if (!response.ok || !body?.success || !body.result) {
+    return body?.errors[0]?.message ?? `unexpected answer with status ${response.status}`;
+  }
+  if (body.result.permanent_bounces.length > 0) return 'the recipient bounced';
+  if (body.result.suppressed_recipients.length > 0) return 'the recipient is suppressed';
+  return null;
+}
 
 export interface MagicLinkEmailInput {
-  /** Recipient email address */
-  email: string;
-  /** Full signed callback URL — clicking this logs the user in */
+  inbox: string;
   url: string;
-  /** Sender email address (from RESEND_FROM_EMAIL env) */
   fromEmail: string;
 }
 
-/**
- * Send a magic-link sign-in email via Resend.
- *
- * @param input - Recipient, callback URL, and sender address
- * @param client - Resend client (injected for testability)
- *
- * @throws If Resend returns an error object
- */
-export async function sendMagicLink(
-  input: MagicLinkEmailInput,
-  client: ResendEmailsClient
-): Promise<void> {
-  const { email, url, fromEmail } = input;
-
-  const text = buildPlainText(url);
-  const html = buildHtml(url);
-
-  // Bound the Resend call with a timeout so a hung upstream never blocks the
-  // magic-link request path indefinitely. The SDK's send() takes no
-  // AbortSignal (its options are query + idempotencyKey only), so the bound is
-  // a race: the caller gets an error after SEND_TIMEOUT_MS while the HTTP
-  // request itself is left to finish or fail on its own.
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`Resend send timed out after ${SEND_TIMEOUT_MS}ms`)),
-      SEND_TIMEOUT_MS
-    );
+export async function sendMagicLink(input: MagicLinkEmailInput, send: SendEmail): Promise<void> {
+  const { inbox, url, fromEmail } = input;
+  await send({
+    from: fromEmail,
+    to: inbox,
+    subject: 'Your sign-in link for jcsoftdev',
+    text: buildPlainText(url),
+    html: buildHtml(url),
   });
-
-  let result: Awaited<ReturnType<ResendEmailsClient['emails']['send']>>;
-  try {
-    result = await Promise.race([
-      client.emails.send({
-        from: fromEmail,
-        to: email,
-        subject: 'Your sign-in link for jcsoftdev',
-        text,
-        html,
-      }),
-      timeout,
-    ]);
-  } catch (cause) {
-    throw cause instanceof Error ? cause : new Error('Resend send failed');
-  } finally {
-    clearTimeout(timer);
-  }
-
-  if (result.error) {
-    throw new Error(`Resend error: ${result.error.message}`);
-  }
 }
 
 // ---------------------------------------------------------------------------

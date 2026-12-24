@@ -93,7 +93,6 @@ describe('createAuthInstance', () => {
       nodeEnv: 'test',
       corsOrigins: ['http://localhost:4321'],
       adminEmails: ['admin@jcsoftdev.com'],
-      resendFromEmail: 'noreply@test.com',
       sendMagicLinkEmail: vi.fn().mockResolvedValue(undefined),
       valkeyClient: fakeValkey,
     });
@@ -110,7 +109,6 @@ describe('createAuthInstance', () => {
       nodeEnv: 'test',
       corsOrigins: ['http://localhost:4321'],
       adminEmails: ['admin@jcsoftdev.com'],
-      resendFromEmail: 'noreply@test.com',
       sendMagicLinkEmail: vi.fn().mockResolvedValue(undefined),
       valkeyClient: fakeValkey,
     });
@@ -128,7 +126,6 @@ describe('createAuthInstance', () => {
       nodeEnv: 'test',
       corsOrigins: ['http://localhost:4321'],
       adminEmails: ['admin@jcsoftdev.com'],
-      resendFromEmail: 'noreply@test.com',
       sendMagicLinkEmail,
       valkeyClient: fakeValkey,
     });

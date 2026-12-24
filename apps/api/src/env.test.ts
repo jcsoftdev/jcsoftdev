@@ -11,8 +11,10 @@ const VALID_ENV = {
   VALKEY_URL: 'redis://localhost:6379',
   BETTER_AUTH_SECRET: 'a-sufficiently-long-secret-for-tests-123456',
   BETTER_AUTH_URL: 'http://localhost:3000',
-  RESEND_API_KEY: 're_test_key',
-  RESEND_FROM_EMAIL: 'hello@example.com',
+  CLOUDFLARE_ACCOUNT_ID: 'account',
+  CLOUDFLARE_EMAIL_TOKEN: 'token',
+  EMAIL_FROM: 'hello@example.com',
+  SIGN_IN_INBOX: 'inbox@example.com',
   MINIO_ENDPOINT: 'http://localhost:9000',
   MINIO_ACCESS_KEY: 'minioadmin',
   MINIO_SECRET_KEY: 'minioadmin',
@@ -34,8 +36,9 @@ describe('EnvSchema', () => {
       expect(result.data.VALKEY_URL).toBe('redis://localhost:6379');
       expect(result.data.BETTER_AUTH_SECRET).toBe('a-sufficiently-long-secret-for-tests-123456');
       expect(result.data.BETTER_AUTH_URL).toBe('http://localhost:3000');
-      expect(result.data.RESEND_API_KEY).toBe('re_test_key');
-      expect(result.data.RESEND_FROM_EMAIL).toBe('hello@example.com');
+      expect(result.data.CLOUDFLARE_EMAIL_TOKEN).toBe('token');
+      expect(result.data.EMAIL_FROM).toBe('hello@example.com');
+      expect(result.data.SIGN_IN_INBOX).toBe('inbox@example.com');
       expect(result.data.MINIO_ENDPOINT).toBe('http://localhost:9000');
       expect(result.data.MINIO_ACCESS_KEY).toBe('minioadmin');
       expect(result.data.MINIO_SECRET_KEY).toBe('minioadmin');
@@ -80,8 +83,8 @@ describe('EnvSchema', () => {
   });
 
   describe('missing required vars', () => {
-    it('fails when RESEND_API_KEY is missing', () => {
-      const { RESEND_API_KEY, ...rest } = VALID_ENV;
+    it('fails when CLOUDFLARE_EMAIL_TOKEN is missing', () => {
+      const { CLOUDFLARE_EMAIL_TOKEN, ...rest } = VALID_ENV;
       const result = EnvSchema.safeParse(rest);
       expect(result.success).toBe(false);
     });
@@ -141,8 +144,8 @@ describe('EnvSchema', () => {
       expect(result.success).toBe(false);
     });
 
-    it('fails when RESEND_FROM_EMAIL is not a valid email', () => {
-      const result = EnvSchema.safeParse({ ...VALID_ENV, RESEND_FROM_EMAIL: 'not-an-email' });
+    it('fails when EMAIL_FROM is not a valid email', () => {
+      const result = EnvSchema.safeParse({ ...VALID_ENV, EMAIL_FROM: 'not-an-email' });
       expect(result.success).toBe(false);
     });
   });

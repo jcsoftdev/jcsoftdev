@@ -27,7 +27,7 @@ Personal portfolio platform showcasing full-stack engineering with a modern 2026
 | **Object storage** | MinIO | latest |
 | **Analytics** | Plausible | community-edition |
 | **Auth** | better-auth | latest (change: core-platform) |
-| **Email** | Resend | latest (change: core-platform) |
+| **Email** | Cloudflare Email Service | REST API |
 | **Deployment** | Dokploy | latest |
 | **Reverse proxy** | Traefik | v3 |
 | **CDN/Edge** | Cloudflare | — |

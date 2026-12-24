@@ -66,8 +66,7 @@ export interface CreateAuthInstanceInput {
   nodeEnv: NodeEnv;
   corsOrigins: string[];
   adminEmails: string[];
-  resendFromEmail: string;
-  /** Injected email sender — keeps the factory testable without real Resend */
+  /** Injected email sender — keeps the factory testable without real delivery */
   sendMagicLinkEmail: (data: { email: string; url: string; token: string }) => Promise<void>;
   valkeyClient: ValkeyClient;
   /**

@@ -124,16 +124,17 @@ Both guards are required simultaneously — `--confirm` alone does not override 
 
 ---
 
-## Resend Domain Verification (Production)
+## Sign-in Email (Production)
 
-1. Log in to [resend.com](https://resend.com).
-2. Go to **Domains** → **Add Domain** → enter `jcsoftdev.com`.
-3. Add the provided DNS records (SPF, DKIM, DMARC) via your DNS provider (Cloudflare).
-4. Wait for verification (usually 5–30 minutes with Cloudflare propagation).
-5. Set `RESEND_FROM_EMAIL=noreply@jcsoftdev.com` in the production environment.
-6. Test: send a magic-link from the admin login page and confirm delivery.
+The API sends the admin sign-in link through Cloudflare Email Service. Sending to a verified destination address is free on every Cloudflare plan; any other recipient needs the Workers Paid plan.
 
-**Important**: while Resend is in sandbox mode, emails only deliver to the owner's email address. Switch to a verified domain for production use.
+1. Email Sending is enabled on `mail.jcsoftdev.com`, not on the root domain, because enabling it also publishes a DMARC `p=reject` policy for the name it is enabled on.
+2. `SIGN_IN_INBOX` must be listed as verified under Email Routing → Destination addresses.
+3. Create an API token with only **Email Sending: Edit** and set it as `CLOUDFLARE_EMAIL_TOKEN`.
+4. Set `CLOUDFLARE_ACCOUNT_ID` and `EMAIL_FROM=noreply@mail.jcsoftdev.com`.
+5. Request a link at the admin login page with an address from `ADMIN_EMAILS`; it arrives at `SIGN_IN_INBOX`.
+
+The API refuses to start while any of these variables is missing, so set them before deploying a version that needs them.
 
 ---
 

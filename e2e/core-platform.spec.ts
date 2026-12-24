@@ -12,7 +12,7 @@
  * Run with: pnpm exec playwright test
  *
  * Auth strategy: see support/admin-session.ts. Only test 3 needs real email
- * delivery, and it skips when Resend rejects the key.
+ * delivery, and it skips when Cloudflare rejects the token.
  */
 
 import { expect, test } from '@playwright/test';
@@ -61,15 +61,6 @@ test.describe('core-platform E2E happy path', () => {
     await page.getByRole('textbox', { name: /email/i }).fill(ADMIN_EMAIL);
     await page.getByRole('button', { name: /send magic link/i }).click();
 
-    // LoginForm (apps/admin/src/components/LoginForm.tsx) only reaches its
-    // "Check your email" state once better-auth's send call round-trips
-    // through a real Resend delivery — otherwise it renders its inline
-    // error paragraph and stays on the form. Verified directly against this
-    // environment: POST /auth/sign-in/magic-link returns 500
-    // "Resend error: API key is invalid" (apps/api/src/lib/email.ts:87),
-    // because RESEND_API_KEY here is not a live key. That is an
-    // environment/credentials gap, not an app bug — skip with the reason
-    // instead of asserting a state this environment cannot reach.
     const checkEmail = page.getByRole('heading', { name: /check your email/i });
     const errorText = page.getByText(/failed|error|unexpected/i);
 
@@ -81,7 +72,7 @@ test.describe('core-platform E2E happy path', () => {
     if (await errorText.isVisible().catch(() => false)) {
       test.skip(
         true,
-        'Magic-link email delivery is not configured in this environment (RESEND_API_KEY invalid) — cannot reach the check-email state.'
+        'Magic-link email delivery is not configured in this environment (CLOUDFLARE_EMAIL_TOKEN invalid) — cannot reach the check-email state.'
       );
       return;
     }
