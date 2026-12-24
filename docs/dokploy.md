@@ -363,7 +363,7 @@ curl -I https://admin.jcsoftdev.com
 # server: Caddy
 ```
 
-Abre `https://admin.jcsoftdev.com` → debe cargar el panel de login con magic link.
+Abre `https://admin.jcsoftdev.com` → debe cargar la pantalla de acceso con email y contraseña.
 
 ---
 
@@ -515,9 +515,9 @@ La API S3 (`:9000`) tampoco está expuesta públicamente — solo es alcanzable 
 | web blank / `PUBLIC_API_URL must be set` | Variables `PUBLIC_*` no disponibles en build time | Agregar `ARG`/`ENV` antes de `pnpm run build` en el Dockerfile |
 | web SSR falla, `Cannot find module` | Stage 2 solo copia `dist/`, faltan `node_modules` | Stage 2 debe copiar `/repo` completo del stage build |
 | Terminal muestra `bash: not found` | Imagen es Alpine, no tiene bash | Usar `/bin/sh` en el Docker Terminal de Dokploy |
-| admin blank page en `/dashboard` | Requiere autenticación — comportamiento normal | Ir a `/login`, ingresar email, recibir magic link |
+| admin blank page en `/dashboard` | Requiere autenticación — comportamiento normal | Ir a `/login` e ingresar email y contraseña |
 | `SASL authentication failed` intermitente en el log del api | `DATABASE_URL` usa el nombre corto `pgbouncer`, que en `dokploy-network` también resuelve al de otro proyecto | Usar el nombre completo del container |
-| Magic link no llega | El log del api dice `Cloudflare email error` o `magic-link.email_not_allowed` | Revisar `CLOUDFLARE_EMAIL_TOKEN` y `SIGN_IN_INBOX`, o `ADMIN_EMAILS` |
+| El enlace para elegir contraseña no llega | El log del api dice `Cloudflare email error`, o el email no está en `ADMIN_EMAILS` | Revisar `CLOUDFLARE_EMAIL_TOKEN` y `SIGN_IN_INBOX`, o `ADMIN_EMAILS` |
 | MinIO uploads timeout | Bucket no existe | Correr bootstrap (paso 3.5) |
 
 ### Logs útiles

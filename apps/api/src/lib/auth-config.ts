@@ -6,14 +6,12 @@
  *   - session table: NOT needed (sessions in Valkey)
  *   - verification table: NOT needed (tokens in Valkey)
  *   - user table: needed (user rows persist to Postgres)
- *   - account table: needed (magic-link account linking)
  */
 
 import type { DbClient } from '@jcsoftdev/db';
 import { accounts, users } from '@jcsoftdev/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { magicLink } from 'better-auth/plugins';
 import type { NodeEnv } from './auth.js';
 import { buildCookieConfig } from './auth.js';
 import { AUTH_BASE_PATH } from './auth-paths.js';
@@ -59,6 +57,9 @@ export function createValkeySecondaryStorage(valkey: ValkeyClient): SecondarySto
 // Auth instance factory
 // ---------------------------------------------------------------------------
 
+const MIN_PASSWORD_LENGTH = 12;
+const RESET_LINK_LIFETIME_SECONDS = 15 * 60;
+
 export interface CreateAuthInstanceInput {
   betterAuthSecret: string;
   betterAuthUrl: string;
@@ -67,7 +68,7 @@ export interface CreateAuthInstanceInput {
   corsOrigins: string[];
   adminEmails: string[];
   /** Injected email sender — keeps the factory testable without real delivery */
-  sendMagicLinkEmail: (data: { email: string; url: string; token: string }) => Promise<void>;
+  sendPasswordResetEmail: (data: { url: string }) => Promise<void>;
   valkeyClient: ValkeyClient;
   /**
    * Phase 5: optional Drizzle DB client.
@@ -82,9 +83,7 @@ export interface CreateAuthInstanceInput {
  *
  * With secondaryStorage (Valkey):
  *   - session table: SKIPPED (sessions go to Valkey)
- *   - verification table: SKIPPED (magic-link tokens go to Valkey)
  *   - user table: REQUIRED (maps to our `users` table via usePlural:true)
- *   - account table: REQUIRED (magic-link account linking, maps to `accounts`)
  *
  * drizzleAdapter config:
  *   - provider: 'pg'
@@ -105,7 +104,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
     nodeEnv,
     corsOrigins,
     adminEmails,
-    sendMagicLinkEmail,
+    sendPasswordResetEmail,
     valkeyClient,
     dbClient,
   } = input;
@@ -148,6 +147,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
 
     // Cookie config — cross-subdomain in prod, lax in dev
     advanced: {
+      database: { generateId: 'uuid' },
       cookiePrefix: 'jcsoftdev',
       useSecureCookies: cookieConfig.secure,
       crossSubDomainCookies: cookieDomain
@@ -160,23 +160,19 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
       },
     },
 
-    plugins: [
-      magicLink({
-        // 15 minutes TTL per spec §3
-        expiresIn: 60 * 15,
-        // Single-use enforced by better-auth (allowedAttempts: 1 is default)
-        sendMagicLink: async ({ email, url, token }) => {
-          if (!allowedEmails.has(normalizeEmail(email))) {
-            log.warn('magic-link.email_not_allowed');
-            return;
-          }
-          await sendMagicLinkEmail({ email, url, token });
-        },
-        // Disable sign-up — this is a single-admin site. Authorization is
-        // additionally enforced by requireAdmin() against the ADMIN_EMAILS
-        // allowlist, so a leaked/stray session for a non-admin cannot mutate.
-        disableSignUp: true,
-      }),
-    ],
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      resetPasswordTokenExpiresIn: RESET_LINK_LIFETIME_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        if (!allowedEmails.has(normalizeEmail(user.email))) {
+          log.warn('password-reset.email_not_allowed');
+          return;
+        }
+        await sendPasswordResetEmail({ url });
+      },
+    },
   });
 }

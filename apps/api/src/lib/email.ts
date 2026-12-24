@@ -58,18 +58,21 @@ function describeRefusal(
   return null;
 }
 
-export interface MagicLinkEmailInput {
+export interface PasswordResetEmailInput {
   inbox: string;
   url: string;
   fromEmail: string;
 }
 
-export async function sendMagicLink(input: MagicLinkEmailInput, send: SendEmail): Promise<void> {
+export async function sendPasswordReset(
+  input: PasswordResetEmailInput,
+  send: SendEmail
+): Promise<void> {
   const { inbox, url, fromEmail } = input;
   await send({
     from: fromEmail,
     to: inbox,
-    subject: 'Your sign-in link for jcsoftdev',
+    subject: 'Set your jcsoftdev password',
     text: buildPlainText(url),
     html: buildHtml(url),
   });
@@ -81,9 +84,9 @@ export async function sendMagicLink(input: MagicLinkEmailInput, send: SendEmail)
 
 function buildPlainText(url: string): string {
   return [
-    'Sign in to jcsoftdev',
+    'Set your jcsoftdev password',
     '',
-    'Click the link below to sign in. The link expires in 15 minutes and can only be used once.',
+    'Open the link below to choose a password. The link expires in 15 minutes and can only be used once.',
     '',
     url,
     '',
@@ -97,18 +100,18 @@ function buildHtml(url: string): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign in to jcsoftdev</title>
+  <title>Set your jcsoftdev password</title>
 </head>
 <body style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;">
-  <h1 style="font-size:20px;margin-bottom:8px;">Sign in to jcsoftdev</h1>
+  <h1 style="font-size:20px;margin-bottom:8px;">Set your jcsoftdev password</h1>
   <p style="margin-bottom:24px;color:#444;">
-    Click the button below to sign in. The link expires in <strong>15 minutes</strong>
+    Open the link below to choose a password. The link expires in <strong>15 minutes</strong>
     and can only be used once.
   </p>
   <a href="${url}"
      style="display:inline-block;padding:12px 24px;background:#111;color:#fff;
             text-decoration:none;border-radius:4px;font-weight:600;">
-    Sign in
+    Choose a password
   </a>
   <p style="margin-top:24px;font-size:13px;color:#888;">
     Or copy and paste this URL into your browser:<br />

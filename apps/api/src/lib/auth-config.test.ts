@@ -31,6 +31,7 @@ function makeFakeValkey() {
       store.delete(key);
       return existed ? 1 : 0;
     }),
+    increment: vi.fn(async () => 1),
     // Expose store for inspection in tests
     _store: store,
   };
@@ -93,53 +94,9 @@ describe('createAuthInstance', () => {
       nodeEnv: 'test',
       corsOrigins: ['http://localhost:4321'],
       adminEmails: ['admin@jcsoftdev.com'],
-      sendMagicLinkEmail: vi.fn().mockResolvedValue(undefined),
+      sendPasswordResetEmail: vi.fn().mockResolvedValue(undefined),
       valkeyClient: fakeValkey,
     });
     expect(typeof auth.handler).toBe('function');
-  });
-
-  it('creates an instance with the magic-link plugin loaded (api.signInMagicLink exists)', () => {
-    const fakeValkey = makeFakeValkey();
-    // biome-ignore lint/suspicious/noExplicitAny: testing runtime plugin injection
-    const auth: any = createAuthInstance({
-      betterAuthSecret: 'b'.repeat(32),
-      betterAuthUrl: 'http://localhost:3000',
-      cookieDomain: undefined,
-      nodeEnv: 'test',
-      corsOrigins: ['http://localhost:4321'],
-      adminEmails: ['admin@jcsoftdev.com'],
-      sendMagicLinkEmail: vi.fn().mockResolvedValue(undefined),
-      valkeyClient: fakeValkey,
-    });
-    // The magic-link plugin injects signInMagicLink into the api
-    expect(typeof auth.api.signInMagicLink).toBe('function');
-  });
-
-  it('calls sendMagicLinkEmail when better-auth sends a magic link', async () => {
-    const sendMagicLinkEmail = vi.fn().mockResolvedValue(undefined);
-    const fakeValkey = makeFakeValkey();
-    const auth = createAuthInstance({
-      betterAuthSecret: 'c'.repeat(32),
-      betterAuthUrl: 'http://localhost:3000',
-      cookieDomain: undefined,
-      nodeEnv: 'test',
-      corsOrigins: ['http://localhost:4321'],
-      adminEmails: ['admin@jcsoftdev.com'],
-      sendMagicLinkEmail,
-      valkeyClient: fakeValkey,
-    });
-    // Trigger the sign-in magic link flow via the API
-    const req = new Request('http://localhost:3000/auth/sign-in/magic-link', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'admin@jcsoftdev.com' }),
-    });
-    const res = await auth.handler(req);
-    // Better-auth may return 200 or 201 after queuing the magic link
-    expect(res.status).toBeLessThan(500);
-    expect(sendMagicLinkEmail).toHaveBeenCalledOnce();
-    const callArg = sendMagicLinkEmail.mock.calls[0]?.[0] as { email: string } | undefined;
-    expect(callArg?.email).toBe('admin@jcsoftdev.com');
   });
 });

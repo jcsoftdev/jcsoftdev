@@ -26,6 +26,7 @@ function createMockValkey(overrides: Partial<ValkeyClient> = {}): ValkeyClient {
     get: vi.fn().mockResolvedValue(null),
     set: vi.fn().mockResolvedValue('OK'),
     del: vi.fn().mockResolvedValue(1),
+    increment: vi.fn().mockResolvedValue(1),
     ...overrides,
   };
 }

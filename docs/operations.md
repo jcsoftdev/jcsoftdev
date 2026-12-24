@@ -124,15 +124,17 @@ Both guards are required simultaneously — `--confirm` alone does not override 
 
 ---
 
-## Sign-in Email (Production)
+## Admin Password and Its Email (Production)
 
-The API sends the admin sign-in link through Cloudflare Email Service. Sending to a verified destination address is free on every Cloudflare plan; any other recipient needs the Workers Paid plan.
+The admin signs in with an email and a password. The password is chosen from a link sent by email, both the first time and when it is forgotten: open `/forgot-password` in the admin, enter an address from `ADMIN_EMAILS`, and open the link that arrives at `SIGN_IN_INBOX`. The link works once and expires after 15 minutes. Saving a password ends every open session.
+
+The API sends that link through Cloudflare Email Service. Sending to a verified destination address is free on every Cloudflare plan; any other recipient needs the Workers Paid plan.
 
 1. Email Sending is enabled on `mail.jcsoftdev.com`, not on the root domain, because enabling it also publishes a DMARC `p=reject` policy for the name it is enabled on.
 2. `SIGN_IN_INBOX` must be listed as verified under Email Routing → Destination addresses.
 3. Create an API token with only **Email Sending: Edit** and set it as `CLOUDFLARE_EMAIL_TOKEN`.
 4. Set `CLOUDFLARE_ACCOUNT_ID` and `EMAIL_FROM=noreply@mail.jcsoftdev.com`.
-5. Request a link at the admin login page with an address from `ADMIN_EMAILS`; it arrives at `SIGN_IN_INBOX`.
+5. Request a link at `/forgot-password` in the admin to confirm that it arrives.
 
 The API refuses to start while any of these variables is missing, so set them before deploying a version that needs them.
 
@@ -236,17 +238,14 @@ Rate limiting uses a **fixed-window** algorithm backed by Valkey.
 
 | Endpoint | Key | Limit | Window |
 |---|---|---|---|
-| `POST /auth/sign-in/magic-link` | `magic-link:{email}` | 5 requests | 1 hour |
+| `POST /auth/sign-in/email` | `sign-in:ip:{ip}` | 10 requests | 15 minutes |
+| `POST /auth/sign-in/email` | `sign-in:{email}` | 100 requests | 1 hour |
+| `POST /auth/request-password-reset` | `password-reset:ip:{ip}` | 20 requests | 1 hour |
+| `POST /auth/request-password-reset` | `password-reset:{email}` | 5 requests | 1 hour |
 
-Configuration is in `apps/api/src/app.ts` (wired in the auth handler branch):
+The limit per email is high for sign-in on purpose: a low one would let a stranger lock the owner out. The IP is the last entry of `X-Forwarded-For`, the one Traefik adds; every other IP header can be forged by the client while the DNS records stay "DNS only".
 
-```ts
-await checkRateLimit(config.valkey, {
-  key: `magic-link:${email}`,
-  maxRequests: 5,
-  windowSeconds: 3600,
-});
-```
+Configuration is in `apps/api/src/lib/auth-rate-limit.ts`.
 
 To adjust limits: update the `maxRequests` and `windowSeconds` values and redeploy. No Valkey schema changes required — the key format is `rl:{key}` with TTL = windowSeconds.
 

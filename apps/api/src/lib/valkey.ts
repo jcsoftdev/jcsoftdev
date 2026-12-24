@@ -23,6 +23,7 @@ export interface ValkeyClient {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSeconds?: number): Promise<string | null>;
   del(key: string): Promise<number>;
+  increment(key: string, windowSeconds: number): Promise<number>;
 }
 
 /**
@@ -49,6 +50,12 @@ export function createValkeyClient(url: string): ValkeyClient {
 
     async del(key: string): Promise<number> {
       return redis.del(key);
+    },
+
+    async increment(key: string, windowSeconds: number): Promise<number> {
+      const count = await redis.incr(key);
+      await redis.expire(key, windowSeconds, 'NX');
+      return count;
     },
   };
 }

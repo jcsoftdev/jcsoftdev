@@ -8,7 +8,6 @@
  *   2. Type stubs for the auth instance shape that Phase 4 will fill in.
  *
  * Phase 4 will:
- *   - Install `better-auth` and the magic-link plugin
  *   - Replace the `createAuth` stub with the real factory
  *   - Wire the Valkey adapter for session storage
  *   - Mount the handler on `/auth/*` in app.ts

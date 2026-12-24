@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createCloudflareEmailSender, type SendEmail, sendMagicLink } from './email.js';
+import { createCloudflareEmailSender, type SendEmail, sendPasswordReset } from './email.js';
 
-const URL_WITH_TOKEN = 'https://api.jcsoftdev.com/auth/magic-link/verify?token=tok_xyz';
+const URL_WITH_TOKEN = 'https://api.jcsoftdev.com/auth/reset-password/tok_xyz?callbackURL=x';
 const MESSAGE = {
   from: 'noreply@jcsoftdev.com',
   to: 'inbox@example.com',
@@ -34,11 +34,11 @@ function senderAnswering(body: unknown, status = 200) {
   return { request, send };
 }
 
-describe('sendMagicLink', () => {
+describe('sendPasswordReset', () => {
   it('sends the link, in both bodies, to the inbox', async () => {
     const send = vi.fn<SendEmail>().mockResolvedValue(undefined);
 
-    await sendMagicLink(
+    await sendPasswordReset(
       { inbox: 'inbox@example.com', url: URL_WITH_TOKEN, fromEmail: 'noreply@jcsoftdev.com' },
       send
     );
@@ -46,7 +46,7 @@ describe('sendMagicLink', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith({
       from: 'noreply@jcsoftdev.com',
       to: 'inbox@example.com',
-      subject: 'Your sign-in link for jcsoftdev',
+      subject: 'Set your jcsoftdev password',
       text: expect.stringContaining(URL_WITH_TOKEN),
       html: expect.stringContaining(URL_WITH_TOKEN),
     });

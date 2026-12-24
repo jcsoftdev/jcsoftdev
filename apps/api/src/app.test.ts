@@ -78,7 +78,12 @@ describe('GET /ready', () => {
     const okApp = createApp({
       corsOrigins: ['http://localhost:4321'],
       db: partialMock({ execute: vi.fn().mockResolvedValue([{ '?column?': 1 }]) }),
-      valkey: { get: vi.fn().mockResolvedValue(null), set: vi.fn(), del: vi.fn() },
+      valkey: {
+        get: vi.fn().mockResolvedValue(null),
+        set: vi.fn(),
+        del: vi.fn(),
+        increment: vi.fn(),
+      },
       presigner: partialMock({}),
     });
 
@@ -111,7 +116,7 @@ describe('global error handler (onError)', () => {
           throw new Error('boom');
         },
       }),
-      valkey: { get: vi.fn(), set: vi.fn(), del: vi.fn() },
+      valkey: { get: vi.fn(), set: vi.fn(), del: vi.fn(), increment: vi.fn() },
       presigner: partialMock({}),
       adminEmails: ['admin@jcsoftdev.com'],
       // Inject an authenticated admin session so requireAuth passes and the

@@ -3,7 +3,7 @@ import { serve } from 'bun';
 import { createApp } from './app.js';
 import { env } from './env.js';
 import { createAuthInstance } from './lib/auth-config.js';
-import { createCloudflareEmailSender, sendMagicLink } from './lib/email.js';
+import { createCloudflareEmailSender, sendPasswordReset } from './lib/email.js';
 import { createMinioPresigner } from './lib/minio.js';
 import { createValkeyClient } from './lib/valkey.js';
 import { authMiddleware } from './middleware/auth.js';
@@ -27,10 +27,6 @@ const presigner = createMinioPresigner({
   bucket: env.MINIO_BUCKET_MEDIA,
 });
 
-// ---------------------------------------------------------------------------
-// Auth instance (better-auth + magic-link + Valkey secondaryStorage + Drizzle)
-// ---------------------------------------------------------------------------
-
 const auth = createAuthInstance({
   betterAuthSecret: env.BETTER_AUTH_SECRET,
   betterAuthUrl: env.BETTER_AUTH_URL,
@@ -38,8 +34,8 @@ const auth = createAuthInstance({
   nodeEnv: env.NODE_ENV,
   corsOrigins: env.CORS_ORIGINS,
   adminEmails: env.ADMIN_EMAILS,
-  sendMagicLinkEmail: ({ url }) =>
-    sendMagicLink({ inbox: env.SIGN_IN_INBOX, url, fromEmail: env.EMAIL_FROM }, sendEmail),
+  sendPasswordResetEmail: ({ url }) =>
+    sendPasswordReset({ inbox: env.SIGN_IN_INBOX, url, fromEmail: env.EMAIL_FROM }, sendEmail),
   valkeyClient: valkey,
   dbClient: db,
 });

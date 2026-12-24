@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockGet = vi.fn().mockResolvedValue(null);
 const mockSet = vi.fn().mockResolvedValue('OK');
 const mockDel = vi.fn().mockResolvedValue(1);
+const mockIncr = vi.fn().mockResolvedValue(1);
+const mockExpire = vi.fn().mockResolvedValue(1);
 const mockQuit = vi.fn().mockResolvedValue('OK');
 const mockOn = vi.fn();
 
@@ -14,6 +16,8 @@ vi.mock('iovalkey', () => {
     get = mockGet;
     set = mockSet;
     del = mockDel;
+    incr = mockIncr;
+    expire = mockExpire;
     quit = mockQuit;
     on = mockOn;
   }
@@ -97,6 +101,15 @@ describe('createValkeyClient', () => {
       mockDel.mockResolvedValueOnce(0);
       const result = await client.del('missing-key');
       expect(result).toBe(0);
+    });
+  });
+
+  describe('increment', () => {
+    it('counts atomically and sets the expiry only when the key has none', async () => {
+      mockIncr.mockResolvedValueOnce(4);
+      expect(await client.increment('my-key', 60)).toBe(4);
+      expect(mockIncr).toHaveBeenCalledWith('my-key');
+      expect(mockExpire).toHaveBeenCalledWith('my-key', 60, 'NX');
     });
   });
 });

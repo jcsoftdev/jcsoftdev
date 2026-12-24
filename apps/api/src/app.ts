@@ -5,10 +5,9 @@ import { bodyLimit } from 'hono/body-limit';
 import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
-import { MAGIC_LINK_REQUEST_PATH } from './lib/auth-paths.js';
+import { authRateLimit } from './lib/auth-rate-limit.js';
 import { generateRequestId, log } from './lib/logger.js';
 import type { createMinioPresigner } from './lib/minio.js';
-import { normalizeEmail } from './lib/normalize-email.js';
 import type { ValkeyClient } from './lib/valkey.js';
 import { setAdminEmails } from './middleware/auth.js';
 import { createExperiencesRouter } from './routes/experiences.js';
@@ -61,15 +60,6 @@ export type AppConfig = {
 
 /** Max JSON/body size accepted globally (~1 MB). */
 const MAX_BODY_BYTES = 1_048_576;
-
-/** Extract a best-effort client IP for rate-limiting keys. */
-function clientIp(c: { req: { header(name: string): string | undefined } }): string {
-  const cf = c.req.header('CF-Connecting-IP');
-  if (cf) return cf;
-  const xff = c.req.header('X-Forwarded-For');
-  if (xff) return xff.split(',')[0]?.trim() ?? 'unknown';
-  return c.req.header('X-Real-IP') ?? 'unknown';
-}
 
 /** Race a promise against a timeout — resolves false if it rejects or times out. */
 async function pingWithTimeout(fn: () => Promise<unknown>, ms: number): Promise<boolean> {
@@ -163,57 +153,8 @@ export function createApp(config: AppConfig) {
         time: new Date().toISOString(),
       });
     })
-    // -------------------------------------------------------------------------
-    // Auth routes — /auth/* (better-auth handler passthrough). Always mounted so
-    // AppType stays a single type. Rate limiting: magic-link send is limited
-    // per-email (5/hr) AND per-IP (20/hr) to blunt address enumeration.
-    // -------------------------------------------------------------------------
+    .use('/auth/*', authRateLimit(config.valkey))
     .on(['GET', 'POST', 'DELETE'], '/auth/*', async (c) => {
-      if (
-        c.req.method === 'POST' &&
-        c.req.path.startsWith(MAGIC_LINK_REQUEST_PATH) &&
-        rateLimitValkey
-      ) {
-        try {
-          const rawBody = (await c.req.raw.clone().json()) as Record<string, unknown>;
-          const email = rawBody.email as string | undefined;
-          const { checkRateLimit } = await import('./lib/rate-limit.js');
-
-          // Per-IP limit first — one IP may probe many emails
-          const ip = clientIp(c);
-          const ipResult = await checkRateLimit(rateLimitValkey, {
-            key: `magic-link:ip:${ip}`,
-            maxRequests: 20,
-            windowSeconds: 3600,
-          });
-          if (!ipResult.allowed) {
-            return c.json(
-              { error: 'Too many magic-link requests from this network. Try again later.' },
-              429
-            );
-          }
-
-          if (email) {
-            const emailResult = await checkRateLimit(rateLimitValkey, {
-              key: `magic-link:${normalizeEmail(email)}`,
-              maxRequests: 5,
-              windowSeconds: 3600,
-            });
-            if (!emailResult.allowed) {
-              return c.json({ error: 'Too many magic-link requests. Try again in an hour.' }, 429);
-            }
-          }
-        } catch (err) {
-          // Rate-limit backend unavailable (e.g., Valkey down). Fail OPEN so
-          // legitimate users are not blocked, but LOG it — silent pass-through
-          // hides an outage and an enumeration window (audit fix H7).
-          log.warn('magic-link.ratelimit_unavailable', {
-            requestId: (c as unknown as { get(k: string): unknown }).get('request_id'),
-            err,
-          });
-        }
-      }
-
       return (
         authHandler?.(c.req.raw) ?? new Response('Auth handler not configured', { status: 503 })
       );

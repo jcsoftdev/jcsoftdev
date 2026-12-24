@@ -4,9 +4,7 @@ import { users } from './users.js';
 /**
  * accounts — better-auth account linking table.
  *
- * Required by the better-auth drizzle adapter for magic-link auth.
  * Each user may have multiple accounts (one per auth provider).
- * For magic-link: providerId = 'magic-link', accountId = user.email.
  */
 export const accounts = pgTable(
   'accounts',

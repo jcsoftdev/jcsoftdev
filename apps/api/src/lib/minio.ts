@@ -3,7 +3,6 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 /**
  * Presigned URL expiry — 15 minutes.
- * Matches better-auth magic-link TTL for consistency.
  */
 const PRESIGN_EXPIRES_IN = 900; // seconds
 

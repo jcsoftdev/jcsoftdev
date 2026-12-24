@@ -13,7 +13,7 @@ All variables are validated at startup via `src/env.ts` (Zod 4). Missing or malf
 | `NODE_ENV` | No | `development` | Runtime environment: `development`, `test`, or `production` |
 | `PORT` | Yes | — | HTTP server port (e.g. `3000`) |
 | `CORS_ORIGINS` | Yes | — | Comma-separated list of allowed CORS origins |
-| `ADMIN_EMAILS` | No | empty | Comma-separated emails that receive a sign-in link and may write. Empty means nobody |
+| `ADMIN_EMAILS` | No | empty | Comma-separated emails that may choose a password, sign in and write. Empty means nobody |
 | `DATABASE_URL` | Yes | — | pgBouncer connection URL (port 6432) — app queries |
 | `DATABASE_DIRECT_URL` | Yes | — | Direct Postgres URL (port 5432) — migrations only |
 | `VALKEY_URL` | Yes | — | Valkey connection URL (e.g. `redis://localhost:6379`) |
@@ -23,7 +23,7 @@ All variables are validated at startup via `src/env.ts` (Zod 4). Missing or malf
 | `CLOUDFLARE_ACCOUNT_ID` | Yes | — | Cloudflare account that sends the email |
 | `CLOUDFLARE_EMAIL_TOKEN` | Yes | — | Cloudflare API token with only Email Sending: Edit |
 | `EMAIL_FROM` | Yes | — | Sender, on a domain with Email Sending enabled |
-| `SIGN_IN_INBOX` | Yes | — | Where sign-in links are delivered; a verified destination address in that account |
+| `SIGN_IN_INBOX` | Yes | — | Where password links are delivered; a verified destination address in that account |
 | `MINIO_ENDPOINT` | Yes | — | MinIO endpoint (e.g. `http://localhost:9000`) |
 | `MINIO_REGION` | No | `us-east-1` | S3 region (MinIO ignores but SDK requires) |
 | `MINIO_ACCESS_KEY` | Yes | — | MinIO access key |
@@ -46,8 +46,9 @@ All variables are validated at startup via `src/env.ts` (Zod 4). Missing or malf
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `POST` | `/auth/sign-in/magic-link` | None | Request magic-link (5/email/hour rate limit) |
-| `GET` | `/auth/magic-link/verify` | None | Verify token → set session cookie |
+| `POST` | `/auth/sign-in/email` | None | Sign in with email and password → set session cookie (rate limited) |
+| `POST` | `/auth/request-password-reset` | None | Email a link to choose a password, first time or forgotten (rate limited) |
+| `POST` | `/auth/reset-password` | Link token | Save the password and end every session |
 | `GET` | `/auth/get-session` | Cookie | Get current session |
 | `POST` | `/auth/sign-out` | Cookie | Sign out |
 
