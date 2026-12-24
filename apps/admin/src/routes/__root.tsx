@@ -27,8 +27,9 @@ function RootComponent() {
 const BASE_TITLE = 'jcsoftdev Admin';
 
 const TITLE_RULES: Array<[prefix: string, label: string]> = [
-  ['/login/callback', 'Verifying login'],
   ['/login', 'Sign in'],
+  ['/forgot-password', 'Choose a password'],
+  ['/reset-password', 'Choose a password'],
   ['/dashboard', 'Dashboard'],
   ['/experiences', 'Experiences'],
   ['/projects', 'Projects'],

@@ -1,36 +1,14 @@
-/**
- * better-auth client wrapper for the admin SPA.
- *
- * Uses createAuthClient from better-auth/client with the magicLinkClient
- * plugin (required to get signIn.magicLink on the client).
- *
- * Functions:
- *   requestMagicLink({ email, callbackURL }) — sends the magic-link email
- *   getSession() — returns the current session or null
- *   signOut() — clears the session cookie
- *
- * Design §6 — auth client replaces the Phase 2 stub.
- * better-auth version: 1.6.9 (same as API).
- */
 import { createAuthClient } from 'better-auth/client';
-import { magicLinkClient } from 'better-auth/client/plugins';
 import { resolveApiUrl } from './api.js';
 
-export const authClient = createAuthClient({
+const authClient = createAuthClient({
   baseURL: resolveApiUrl(),
   basePath: '/auth',
   fetchOptions: {
     credentials: 'include',
   },
-  plugins: [magicLinkClient()],
 });
 
-export interface MagicLinkInput {
-  email: string;
-  callbackURL: string;
-}
-
-// Session type — matches better-auth's session shape at runtime
 export interface SessionUser {
   id: string;
   email: string;
@@ -42,19 +20,46 @@ export interface Session {
   session: { id: string; [key: string]: unknown };
 }
 
-/**
- * Sends a magic-link email to the given address.
- */
-export async function requestMagicLink(input: MagicLinkInput) {
-  return authClient.signIn.magicLink({
-    email: input.email,
-    callbackURL: input.callbackURL,
-  });
+interface AuthFailure {
+  code?: string | undefined;
+  status?: number;
 }
 
-/**
- * Returns the current authenticated session or null.
- */
+interface AuthResult {
+  error: AuthFailure | null;
+}
+
+const COPY_BY_CODE: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: 'That email and password do not match.',
+  INVALID_TOKEN: 'This link has expired or was already used. Ask for a new one.',
+  PASSWORD_TOO_SHORT: 'Use at least 12 characters.',
+};
+
+const TOO_MANY_REQUESTS = 429;
+
+function describeFailure({ code, status }: AuthFailure): string {
+  if (status === TOO_MANY_REQUESTS) return 'Too many attempts. Wait 15 minutes and try again.';
+  return COPY_BY_CODE[code ?? ''] ?? 'Something went wrong on our side. Try again in a moment.';
+}
+
+async function assertAccepted(request: Promise<AuthResult>): Promise<void> {
+  const { error } = await request;
+  if (error) throw new Error(describeFailure(error));
+}
+
+export async function signIn(credentials: { email: string; password: string }): Promise<void> {
+  await assertAccepted(authClient.signIn.email(credentials));
+}
+
+export async function emailPasswordLink(email: string): Promise<void> {
+  const redirectTo = new URL('/reset-password', window.location.origin).href;
+  await assertAccepted(authClient.requestPasswordReset({ email, redirectTo }));
+}
+
+export async function choosePassword(input: { newPassword: string; token: string }): Promise<void> {
+  await assertAccepted(authClient.resetPassword(input));
+}
+
 export async function getSession(): Promise<Session | null> {
   const result = await authClient.getSession();
   if (result.error || !result.data) {
@@ -63,9 +68,6 @@ export async function getSession(): Promise<Session | null> {
   return result.data as Session;
 }
 
-/**
- * Signs out the current user.
- */
 export async function signOut() {
   return authClient.signOut();
 }

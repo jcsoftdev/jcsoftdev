@@ -14,8 +14,8 @@ describe('titleForPath', () => {
     expect(titleForPath('')).toBe('jcsoftdev Admin');
   });
 
-  it('labels the login callback route distinctly from login', () => {
-    expect(titleForPath('/login/callback')).toBe('Verifying login | jcsoftdev Admin');
+  it('labels the sign-in and password routes', () => {
+    expect(titleForPath('/reset-password')).toBe('Choose a password | jcsoftdev Admin');
     expect(titleForPath('/login')).toBe('Sign in | jcsoftdev Admin');
   });
 

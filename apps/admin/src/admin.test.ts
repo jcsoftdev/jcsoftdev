@@ -13,18 +13,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGetSession = vi.fn();
 const mockSignOut = vi.fn();
-const mockMagicLink = vi.fn();
 
 vi.mock('better-auth/client', () => ({
   createAuthClient: () => ({
     getSession: mockGetSession,
     signOut: mockSignOut,
-    signIn: { magicLink: mockMagicLink },
   }),
-}));
-
-vi.mock('better-auth/client/plugins', () => ({
-  magicLinkClient: () => ({}),
 }));
 
 describe('auth client', () => {
@@ -55,18 +49,6 @@ describe('auth client', () => {
 
     const { getSession } = await import('./lib/auth.js');
     await expect(getSession()).resolves.toBeNull();
-  });
-
-  it('requestMagicLink forwards email and callbackURL to the client', async () => {
-    mockMagicLink.mockResolvedValue({ data: { status: true }, error: null });
-
-    const { requestMagicLink } = await import('./lib/auth.js');
-    await requestMagicLink({ email: 'admin@example.com', callbackURL: '/login/callback' });
-
-    expect(mockMagicLink).toHaveBeenCalledWith({
-      email: 'admin@example.com',
-      callbackURL: '/login/callback',
-    });
   });
 
   it('signOut delegates to the client', async () => {

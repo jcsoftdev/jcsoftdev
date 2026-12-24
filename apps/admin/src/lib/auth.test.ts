@@ -1,114 +1,72 @@
-/**
- * Tests for the better-auth client wrapper.
- * TDD phase — GREEN.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// We mock the better-auth createAuthClient to control its behavior in tests.
-vi.mock('better-auth/client', () => ({
-  createAuthClient: vi.fn(() => ({
-    signIn: {
-      magicLink: vi.fn(),
-    },
-    getSession: vi.fn(),
-    signOut: vi.fn(),
-  })),
+const client = vi.hoisted(() => ({
+  signIn: { email: vi.fn() },
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
+  getSession: vi.fn(),
+  signOut: vi.fn(),
 }));
+const { createAuthClient } = vi.hoisted(() => ({ createAuthClient: vi.fn() }));
 
-describe('auth client — requestMagicLink', () => {
+vi.mock('better-auth/client', () => ({ createAuthClient }));
+
+const CREDENTIALS = { email: 'admin@example.com', password: 'correct horse battery' };
+
+describe('auth client', () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.clearAllMocks();
+    createAuthClient.mockReturnValue(client);
   });
 
-  it('exports a requestMagicLink function', async () => {
-    const { requestMagicLink } = await import('./auth.js');
-    expect(typeof requestMagicLink).toBe('function');
-  });
+  it('talks to the API under /auth', async () => {
+    vi.stubEnv('VITE_API_URL', 'https://api.example.com');
+    await import('./auth.js');
+    vi.unstubAllEnvs();
 
-  it('exports a getSession function', async () => {
-    const { getSession } = await import('./auth.js');
-    expect(typeof getSession).toBe('function');
-  });
-
-  it('exports a signOut function', async () => {
-    const { signOut } = await import('./auth.js');
-    expect(typeof signOut).toBe('function');
-  });
-
-  it('requestMagicLink calls authClient signIn.magicLink with email and callbackURL', async () => {
-    const { createAuthClient } = await import('better-auth/client');
-    const mockMagicLink = vi.fn().mockResolvedValue({ data: {}, error: null });
-    const mockClient = {
-      signIn: { magicLink: mockMagicLink },
-      getSession: vi.fn(),
-      signOut: vi.fn(),
-    };
-    // Use unknown cast to avoid strict type checking on the partial mock
-    vi.mocked(createAuthClient).mockReturnValue(
-      mockClient as unknown as ReturnType<typeof createAuthClient>
+    expect(createAuthClient).toHaveBeenCalledWith(
+      expect.objectContaining({ baseURL: 'https://api.example.com', basePath: '/auth' })
     );
+  });
 
-    vi.resetModules();
-    const { requestMagicLink } = await import('./auth.js');
-    await requestMagicLink({ email: 'admin@example.com', callbackURL: '/dashboard' });
+  it('signs in with the given credentials', async () => {
+    client.signIn.email.mockResolvedValue({ data: {}, error: null });
+    const { signIn } = await import('./auth.js');
 
-    expect(mockMagicLink).toHaveBeenCalledWith({
+    await expect(signIn(CREDENTIALS)).resolves.toBeUndefined();
+    expect(client.signIn.email).toHaveBeenCalledWith(CREDENTIALS);
+  });
+
+  it.each([
+    [{ status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' }, /do not match/],
+    [{ status: 429 }, /too many attempts/i],
+    [{ status: 500 }, /on our side/],
+  ])('explains the refusal %j', async (error, message) => {
+    client.signIn.email.mockResolvedValue({ data: null, error });
+    const { signIn } = await import('./auth.js');
+
+    await expect(signIn(CREDENTIALS)).rejects.toThrow(message);
+  });
+
+  it('asks for a link that comes back to this admin', async () => {
+    client.requestPasswordReset.mockResolvedValue({ data: {}, error: null });
+    const { emailPasswordLink } = await import('./auth.js');
+
+    await emailPasswordLink('admin@example.com');
+
+    expect(client.requestPasswordReset).toHaveBeenCalledWith({
       email: 'admin@example.com',
-      callbackURL: '/dashboard',
+      redirectTo: `${window.location.origin}/reset-password`,
     });
   });
 
-  it('getSession returns session data or null', async () => {
-    const { createAuthClient } = await import('better-auth/client');
-    const sessionData = { user: { email: 'admin@example.com', id: '1' }, session: { id: 'sess1' } };
-    const mockGetSession = vi.fn().mockResolvedValue({ data: sessionData, error: null });
-    const mockClient = {
-      signIn: { magicLink: vi.fn() },
-      getSession: mockGetSession,
-      signOut: vi.fn(),
-    };
-    vi.mocked(createAuthClient).mockReturnValue(
-      mockClient as unknown as ReturnType<typeof createAuthClient>
-    );
+  it('explains that a used link no longer works', async () => {
+    client.resetPassword.mockResolvedValue({ data: null, error: { code: 'INVALID_TOKEN' } });
+    const { choosePassword } = await import('./auth.js');
 
-    vi.resetModules();
-    const { getSession } = await import('./auth.js');
-    const result = await getSession();
-    expect(result).toEqual(sessionData);
-  });
-
-  it('builds the auth client baseURL from resolveApiUrl (no dead-port fallback)', async () => {
-    vi.stubEnv('VITE_API_URL', 'https://api.example.com');
-    vi.stubEnv('MODE', 'development');
-
-    const { createAuthClient } = await import('better-auth/client');
-    vi.resetModules();
-    await import('./auth.js');
-
-    expect(vi.mocked(createAuthClient)).toHaveBeenCalledWith(
-      expect.objectContaining({ baseURL: 'https://api.example.com', basePath: '/auth' })
-    );
-
-    vi.unstubAllEnvs();
-  });
-
-  it('getSession returns null when better-auth returns error', async () => {
-    const { createAuthClient } = await import('better-auth/client');
-    const mockGetSession = vi
-      .fn()
-      .mockResolvedValue({ data: null, error: { message: 'Unauthorized' } });
-    const mockClient = {
-      signIn: { magicLink: vi.fn() },
-      getSession: mockGetSession,
-      signOut: vi.fn(),
-    };
-    vi.mocked(createAuthClient).mockReturnValue(
-      mockClient as unknown as ReturnType<typeof createAuthClient>
-    );
-
-    vi.resetModules();
-    const { getSession } = await import('./auth.js');
-    const result = await getSession();
-    expect(result).toBeNull();
+    await expect(
+      choosePassword({ token: 'used', newPassword: CREDENTIALS.password })
+    ).rejects.toThrow(/already used/);
   });
 });

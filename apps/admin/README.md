@@ -26,8 +26,11 @@ App starts on `http://localhost:5173`.
 
 | Path | Description |
 |---|---|
-| `/` | Public landing page |
-| `/dashboard` | Auth-guarded dashboard (redirects to `/` if no session) |
+| `/` | Redirects to `/dashboard` |
+| `/login` | Email and password sign-in |
+| `/forgot-password` | Emails a link to choose a password, first time or forgotten |
+| `/reset-password` | Opened from that link; saves the new password |
+| `/dashboard` | Drafts, published posts and content counts (redirects to `/login` if no session) |
 | `/posts` | Blog posts list (auth-guarded) |
 | `/posts/new` | Create blog post — MDX editor + image upload (auth-guarded) |
 | `/posts/:id/edit` | Edit / publish / archive blog post (auth-guarded) |
@@ -83,3 +86,4 @@ Caddy serves static files with SPA fallback (`try_files {path} /index.html`).
 | Variable | Description |
 |---|---|
 | `VITE_API_URL` | URL of the API server (build-time) |
+| `VITE_SITE_URL` | URL of the public site for the "View site" and "View" links (build-time, default `https://jcsoftdev.com`) |

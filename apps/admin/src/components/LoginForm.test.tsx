@@ -1,103 +1,76 @@
-/**
- * Tests for LoginForm component.
- * TDD RED: tests must fail before implementation.
- */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LoginForm } from './LoginForm.js';
 
-// Mock the auth module
-const mockRequestMagicLink = vi.fn();
-vi.mock('../lib/auth.js', () => ({
-  requestMagicLink: mockRequestMagicLink,
-  getSession: vi.fn().mockResolvedValue(null),
-  signOut: vi.fn(),
-}));
+const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }));
+vi.mock('../lib/auth.js', () => ({ signIn }));
+
+function wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+}
+
+function setup() {
+  const onSignedIn = vi.fn();
+  render(<LoginForm onSignedIn={onSignedIn} />, { wrapper });
+  const user = userEvent.setup();
+  const submit = async (email: string, password: string) => {
+    if (email) await user.type(screen.getByLabelText('Email'), email);
+    if (password) await user.type(screen.getByLabelText('Password'), password);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  };
+  return { onSignedIn, submit, user };
+}
 
 describe('LoginForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('renders email input and submit button', async () => {
-    const { LoginForm } = await import('./LoginForm.js');
-    render(<LoginForm />);
-    expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /send/i })).toBeInTheDocument();
-  });
+  it('signs in with the email and password', async () => {
+    signIn.mockResolvedValue(undefined);
+    const { onSignedIn, submit } = setup();
 
-  it('shows validation error when email is empty and form is submitted', async () => {
-    const user = userEvent.setup();
-    const { LoginForm } = await import('./LoginForm.js');
-    render(<LoginForm />);
+    await submit('admin@example.com', 'correct horse battery');
 
-    await user.click(screen.getByRole('button', { name: /send/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/email is required/i)).toBeInTheDocument();
-    });
-    expect(mockRequestMagicLink).not.toHaveBeenCalled();
-  });
-
-  it('shows validation error when email is invalid', async () => {
-    const user = userEvent.setup();
-    const { LoginForm } = await import('./LoginForm.js');
-    render(<LoginForm />);
-
-    await user.type(screen.getByRole('textbox', { name: /email/i }), 'not-an-email');
-    await user.click(screen.getByRole('button', { name: /send/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/valid email/i)).toBeInTheDocument();
-    });
-    expect(mockRequestMagicLink).not.toHaveBeenCalled();
-  });
-
-  it('calls requestMagicLink with email on valid submit', async () => {
-    mockRequestMagicLink.mockResolvedValue({ data: {}, error: null });
-    const user = userEvent.setup();
-    const { LoginForm } = await import('./LoginForm.js');
-    render(<LoginForm />);
-
-    await user.type(screen.getByRole('textbox', { name: /email/i }), 'admin@example.com');
-    await user.click(screen.getByRole('button', { name: /send/i }));
-
-    await waitFor(() => {
-      expect(mockRequestMagicLink).toHaveBeenCalledWith({
-        email: 'admin@example.com',
-        callbackURL: `${window.location.origin}/dashboard`,
-      });
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalled());
+    expect(signIn.mock.calls[0]?.[0]).toEqual({
+      email: 'admin@example.com',
+      password: 'correct horse battery',
     });
   });
 
-  it('shows check-your-email screen after successful submit', async () => {
-    mockRequestMagicLink.mockResolvedValue({ data: {}, error: null });
-    const user = userEvent.setup();
-    const { LoginForm } = await import('./LoginForm.js');
-    render(<LoginForm />);
+  it('shows why the sign-in was refused and stays on the form', async () => {
+    signIn.mockRejectedValue(new Error('That email and password do not match.'));
+    const { onSignedIn, submit } = setup();
 
-    await user.type(screen.getByRole('textbox', { name: /email/i }), 'admin@example.com');
-    await user.click(screen.getByRole('button', { name: /send/i }));
+    await submit('admin@example.com', 'wrong');
 
-    await waitFor(() => {
-      expect(screen.getByText(/check your email/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/do not match/i);
+    expect(onSignedIn).not.toHaveBeenCalled();
   });
 
-  it('shows error message when requestMagicLink fails', async () => {
-    mockRequestMagicLink.mockResolvedValue({
-      data: null,
-      error: { message: 'Rate limit exceeded' },
-    });
-    const user = userEvent.setup();
-    const { LoginForm } = await import('./LoginForm.js');
-    render(<LoginForm />);
+  it.each([
+    ['', 'secret', /email is required/i],
+    ['not-an-email', 'secret', /valid email/i],
+    ['admin@example.com', '', /password is required/i],
+  ])('does not send email %j with password %j', async (email, password, message) => {
+    const { submit } = setup();
 
-    await user.type(screen.getByRole('textbox', { name: /email/i }), 'admin@example.com');
-    await user.click(screen.getByRole('button', { name: /send/i }));
+    await submit(email, password);
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/rate limit exceeded/i);
-    });
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('shows and hides the typed password', async () => {
+    const { user } = setup();
+    const password = screen.getByLabelText('Password');
+
+    expect(password).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Show characters' }));
+    expect(password).toHaveAttribute('type', 'text');
   });
 });

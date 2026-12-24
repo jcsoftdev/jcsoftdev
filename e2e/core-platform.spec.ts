@@ -2,17 +2,12 @@
  * E2E — core-platform happy-path flow
  *
  * Tests the full end-to-end content loop:
- *   1. Request magic-link at /login (admin)
- *   2. Obtain a session token (via API test helper)
  *   3. Create and publish a post in the admin SPA
  *   4. Verify the post appears on the public blog
  *   5. Read the full post at /blog/<slug>
  *
  * These specs are dev-only and NOT blocking in CI.
  * Run with: pnpm exec playwright test
- *
- * Auth strategy: see support/admin-session.ts. Only test 3 needs real email
- * delivery, and it skips when Cloudflare rejects the token.
  */
 
 import { expect, test } from '@playwright/test';
@@ -50,34 +45,19 @@ test.describe('core-platform E2E happy path', () => {
     expect(body.status).toBe('ok');
   });
 
-  test('2 — login page renders with email input and send button', async ({ page }) => {
+  test('2 — a wrong password is refused on the sign-in page', async ({ page }) => {
     await page.goto(`${ADMIN_URL}/login`);
-    await expect(page.getByRole('textbox', { name: /email/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /send magic link/i })).toBeVisible();
+    await page.getByLabel('Email').fill(ADMIN_EMAIL);
+    await page.getByLabel('Password', { exact: true }).fill('not the password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(/do not match/i);
+    await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('3 — magic-link request reaches its check-email confirmation state', async ({ page }) => {
-    await page.goto(`${ADMIN_URL}/login`);
-    await page.getByRole('textbox', { name: /email/i }).fill(ADMIN_EMAIL);
-    await page.getByRole('button', { name: /send magic link/i }).click();
-
-    const checkEmail = page.getByRole('heading', { name: /check your email/i });
-    const errorText = page.getByText(/failed|error|unexpected/i);
-
-    await Promise.race([
-      checkEmail.waitFor({ state: 'visible', timeout: 10_000 }),
-      errorText.waitFor({ state: 'visible', timeout: 10_000 }),
-    ]);
-
-    if (await errorText.isVisible().catch(() => false)) {
-      test.skip(
-        true,
-        'Magic-link email delivery is not configured in this environment (CLOUDFLARE_EMAIL_TOKEN invalid) — cannot reach the check-email state.'
-      );
-      return;
-    }
-
-    await expect(checkEmail).toBeVisible();
+  test('3 — the owner chooses a password from the link and signs in with it', async ({ page }) => {
+    await signInAsAdmin(page);
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   });
 
   test('4 — authenticated user can navigate to posts list', async ({ page }) => {

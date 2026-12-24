@@ -2,3 +2,272 @@
 
 @source "./routes/**/*.{ts,tsx}";
 @source "./components/**/*.{ts,tsx}";
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+
+  --color-canvas: oklch(0.99 0.002 250);
+  --color-rail: oklch(0.962 0.006 250);
+  --color-field: oklch(1 0 0);
+  --color-line: oklch(0.9 0.008 250);
+  --color-line-strong: oklch(0.64 0.02 250);
+  --color-ink: oklch(0.2 0.015 255);
+  --color-ink-soft: oklch(0.37 0.014 252);
+  --color-ink-muted: oklch(0.47 0.014 252);
+  --color-action: oklch(0.49 0.19 252);
+  --color-action-strong: oklch(0.42 0.17 253);
+  --color-action-soft: oklch(0.925 0.035 250);
+  --color-on-action: oklch(0.99 0.002 250);
+  --color-danger: oklch(0.52 0.19 25);
+  --color-danger-soft: oklch(0.95 0.025 25);
+  --color-published: oklch(0.58 0.14 155);
+  --color-draft: oklch(0.7 0.14 75);
+}
+
+:root {
+  color-scheme: light dark;
+  --tab-bar: 0px;
+}
+
+@media (max-width: 47.99rem) {
+  :root {
+    --tab-bar: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: oklch(0.155 0.012 255);
+    --color-rail: oklch(0.195 0.015 255);
+    --color-field: oklch(0.13 0.011 255);
+    --color-line: oklch(0.29 0.018 254);
+    --color-line-strong: oklch(0.54 0.025 252);
+    --color-ink: oklch(0.96 0.005 250);
+    --color-ink-soft: oklch(0.84 0.01 250);
+    --color-ink-muted: oklch(0.73 0.014 250);
+    --color-action: oklch(0.73 0.16 249);
+    --color-action-strong: oklch(0.8 0.12 248);
+    --color-action-soft: oklch(0.28 0.055 252);
+    --color-on-action: oklch(0.155 0.016 255);
+    --color-danger: oklch(0.75 0.14 25);
+    --color-danger-soft: oklch(0.27 0.06 25);
+    --color-published: oklch(0.76 0.15 155);
+    --color-draft: oklch(0.8 0.13 80);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink-soft);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-ink);
+    font-weight: 650;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-action);
+    color: var(--color-on-action);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+  }
+
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-action);
+  }
+
+  ::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .control {
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 6px;
+    background: var(--color-field);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 150ms;
+  }
+
+  .control:hover {
+    border-color: var(--color-ink-muted);
+  }
+
+  .control:focus-visible {
+    border-color: var(--color-action);
+    outline-offset: 0;
+    outline-width: 1px;
+  }
+
+  .control[aria-invalid="true"] {
+    border-color: var(--color-danger);
+    outline-color: var(--color-danger);
+  }
+
+  .control:disabled {
+    opacity: 0.55;
+  }
+
+  @media (min-width: 48rem) {
+    .control {
+      font-size: var(--text-base);
+      padding-block: 0.4375rem;
+    }
+  }
+
+  .skeleton {
+    border-radius: 4px;
+    background: var(--color-line);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton {
+      animation: skeleton 1.4s ease-in-out infinite alternate;
+    }
+  }
+
+  .rendered {
+    overflow-wrap: break-word;
+    line-height: 1.65;
+  }
+
+  .rendered > :first-child {
+    margin-top: 0;
+  }
+
+  .rendered :is(h1, h2) {
+    margin: 1.75em 0 0.5em;
+    font-size: var(--text-xl);
+    line-height: 1.25;
+  }
+
+  .rendered :is(h3, h4, h5, h6) {
+    margin: 1.5em 0 0.4em;
+    font-size: var(--text-lg);
+    line-height: 1.35;
+  }
+
+  .rendered :is(p, ul, ol) {
+    margin-bottom: 1em;
+  }
+
+  .rendered :is(ul, ol) {
+    padding-left: 1.25em;
+  }
+
+  .rendered ul {
+    list-style: disc;
+  }
+
+  .rendered ol {
+    list-style: decimal;
+  }
+
+  .rendered a {
+    color: var(--color-action);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .rendered blockquote {
+    margin: 1.5em 0;
+    padding-left: 1.25rem;
+    color: var(--color-ink);
+    font-size: var(--text-lg);
+  }
+
+  .rendered code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+  }
+
+  .rendered pre {
+    margin: 1.25em 0;
+    padding: 0.875rem 1rem;
+    overflow-x: auto;
+    border-radius: 6px;
+    background: var(--color-rail);
+  }
+
+  .rendered :is(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .rendered table {
+    display: block;
+    overflow-x: auto;
+    margin: 1.25em 0;
+  }
+
+  .rendered :is(th, td) {
+    padding: 0.375rem 1rem 0.375rem 0;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}

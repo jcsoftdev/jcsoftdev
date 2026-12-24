@@ -1,17 +1,20 @@
-import { randomBytes } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { connect } from 'node:net';
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:5173';
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 const VALKEY_URL = process.env.VALKEY_URL ?? 'redis://localhost:6379';
-const LINK_LIFETIME_SECONDS = 300;
 
 export const ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL ?? 'hello@jcsoftdev.com';
 
-function setInValkey(key: string, value: string, ttlSeconds: number): Promise<void> {
+type Cookies = Awaited<ReturnType<ReturnType<Page['context']>['cookies']>>;
+
+let chosenPassword: string | null = null;
+let sessionCookies: Cookies | null = null;
+
+function valkey(...parts: string[]): Promise<string> {
   const { hostname, port } = new URL(VALKEY_URL);
-  const parts = ['SET', key, value, 'EX', String(ttlSeconds)];
   const command = parts.map((part) => `$${Buffer.byteLength(part)}\r\n${part}\r\n`).join('');
 
   return new Promise((resolve, reject) => {
@@ -19,32 +22,55 @@ function setInValkey(key: string, value: string, ttlSeconds: number): Promise<vo
     socket.once('error', reject);
     socket.once('data', (reply) => {
       socket.end();
-      if (reply.toString().startsWith('+OK')) resolve();
-      else reject(new Error(`Valkey refused the sign-in link: ${reply}`));
+      resolve(reply.toString());
     });
     socket.write(`*${parts.length}\r\n${command}`);
   });
 }
 
-async function issueSignInToken(email: string): Promise<string> {
-  const token = randomBytes(24).toString('hex');
-  const now = new Date();
-  const verification = {
-    identifier: token,
-    value: JSON.stringify({ email, attempt: 0 }),
-    createdAt: now,
-    updatedAt: now,
-    expiresAt: new Date(now.getTime() + LINK_LIFETIME_SECONDS * 1000),
-  };
-  await setInValkey(`verification:${token}`, JSON.stringify(verification), LINK_LIFETIME_SECONDS);
+async function forgetEarlierAttempts(): Promise<void> {
+  const counters = ['sign-in', 'password-reset'].flatMap((name) => [
+    `${name}:ip:unknown`,
+    `${name}:${ADMIN_EMAIL}`,
+  ]);
+  await valkey('DEL', ...counters);
+}
+
+async function issuedLinkToken(request: APIRequestContext): Promise<string> {
+  await request.post(`${API_URL}/auth/request-password-reset`, {
+    data: { email: ADMIN_EMAIL, redirectTo: `${ADMIN_URL}/reset-password` },
+    headers: { Origin: ADMIN_URL },
+  });
+  const issued = await valkey('KEYS', 'verification:reset-password:*');
+  const token = issued.match(/reset-password:([A-Za-z0-9]+)/)?.[1];
+  if (!token) throw new Error(`The API issued no password link for ${ADMIN_EMAIL}`);
   return token;
 }
 
-export async function signInAsAdmin(page: Page): Promise<void> {
-  const link = new URL('/auth/magic-link/verify', API_URL);
-  link.searchParams.set('token', await issueSignInToken(ADMIN_EMAIL));
-  link.searchParams.set('callbackURL', `${ADMIN_URL}/dashboard`);
+export async function chooseAdminPassword(page: Page): Promise<string> {
+  if (chosenPassword) return chosenPassword;
+  await forgetEarlierAttempts();
+  const password = randomUUID();
 
-  await page.goto(link.href);
+  await page.goto(`${ADMIN_URL}/reset-password?token=${await issuedLinkToken(page.request)}`);
+  await page.getByLabel('New password').fill(password);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await page.waitForURL(/\/login/);
+
+  chosenPassword = password;
+  return password;
+}
+
+export async function signInAsAdmin(page: Page): Promise<void> {
+  if (sessionCookies) {
+    await page.context().addCookies(sessionCookies);
+    return;
+  }
+  const password = await chooseAdminPassword(page);
+  await page.goto(`${ADMIN_URL}/login`);
+  await page.getByLabel('Email').fill(ADMIN_EMAIL);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(`${ADMIN_URL}/dashboard`);
+  sessionCookies = await page.context().cookies();
 }

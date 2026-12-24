@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockGetSession = vi.fn();
 vi.mock('../lib/auth.js', () => ({
   getSession: mockGetSession,
-  requestMagicLink: vi.fn(),
   signOut: vi.fn(),
 }));
 
