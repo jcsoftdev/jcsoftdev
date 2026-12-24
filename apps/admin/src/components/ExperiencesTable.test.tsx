@@ -152,7 +152,7 @@ describe('ExperiencesTable', () => {
   it('disables previous button on first page', async () => {
     mockExperiencesList.mockResolvedValue({
       ok: true,
-      json: async () => ({ items: fakeExperiences, total: 2 }),
+      json: async () => ({ items: fakeExperiences, total: 25 }),
     });
 
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
@@ -169,7 +169,6 @@ describe('ExperiencesTable', () => {
       json: async () => ({ items: fakeExperiences, total: 2 }),
     });
     mockExperiencesDelete.mockResolvedValue({ ok: true, status: 204, json: async () => ({}) });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     const user = userEvent.setup();
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
@@ -179,13 +178,10 @@ describe('ExperiencesTable', () => {
     const firstDeleteBtn = deleteBtns[0];
     if (!firstDeleteBtn) throw new Error('No delete button found');
     await user.click(firstDeleteBtn);
-
-    expect(confirmSpy).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Delete forever' }));
     await waitFor(() => {
       expect(mockExperiencesDelete).toHaveBeenCalledWith('exp-1');
     });
-
-    confirmSpy.mockRestore();
   });
 
   it('does not call delete client when confirmation is cancelled', async () => {
@@ -193,7 +189,6 @@ describe('ExperiencesTable', () => {
       ok: true,
       json: async () => ({ items: fakeExperiences, total: 2 }),
     });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     const user = userEvent.setup();
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
@@ -203,11 +198,9 @@ describe('ExperiencesTable', () => {
     const firstDeleteBtn = deleteBtns[0];
     if (!firstDeleteBtn) throw new Error('No delete button found');
     await user.click(firstDeleteBtn);
-
-    expect(confirmSpy).toHaveBeenCalled();
     expect(mockExperiencesDelete).not.toHaveBeenCalled();
-
-    confirmSpy.mockRestore();
+    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(mockExperiencesDelete).not.toHaveBeenCalled();
   });
 
   it('surfaces delete mutation errors on a non-2xx response', async () => {
@@ -220,7 +213,6 @@ describe('ExperiencesTable', () => {
       status: 409,
       json: async () => ({ error: 'Experience is referenced elsewhere' }),
     });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     const user = userEvent.setup();
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
@@ -230,12 +222,11 @@ describe('ExperiencesTable', () => {
     const firstDeleteBtn = deleteBtns[0];
     if (!firstDeleteBtn) throw new Error('No delete button found');
     await user.click(firstDeleteBtn);
+    await user.click(screen.getByRole('button', { name: 'Delete forever' }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Experience is referenced elsewhere');
     });
-
-    confirmSpy.mockRestore();
   });
 
   it('renders sort headers as keyboard-accessible buttons', async () => {

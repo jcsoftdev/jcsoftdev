@@ -92,6 +92,7 @@ describe('ExperienceForm — new experience', () => {
     await user.type(screen.getByRole('textbox', { name: /role/i }), 'Software Engineer');
     // displayOrder is a spinbutton (number input)
     await user.type(screen.getByRole('spinbutton', { name: /display order/i }), '1');
+    await user.type(screen.getByLabelText('Started at'), '2021-01-01');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => {
@@ -140,6 +141,7 @@ describe('ExperienceForm — new experience', () => {
     await user.type(screen.getByRole('textbox', { name: /company/i }), 'Acme Corp');
     await user.type(screen.getByRole('textbox', { name: /role/i }), 'Software Engineer');
     await user.type(screen.getByRole('spinbutton', { name: /display order/i }), '1');
+    await user.type(screen.getByLabelText('Started at'), '2021-01-01');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => {

@@ -7,6 +7,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatDay } from '../lib/format-date.js';
 
 // Mock the postsClient from api.js
 const mockPostsList = vi.fn();
@@ -153,7 +154,7 @@ describe('PostsTable', () => {
   it('disables previous button on first page', async () => {
     mockPostsList.mockResolvedValue({
       ok: true,
-      json: async () => ({ items: fakePosts, total: 2 }),
+      json: async () => ({ items: fakePosts, total: 25 }),
     });
 
     const { PostsTable } = await import('./PostsTable.js');
@@ -173,11 +174,7 @@ describe('PostsTable', () => {
     const { PostsTable } = await import('./PostsTable.js');
     render(<PostsTable />, { wrapper });
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(new Date(firstPost.createdAt).toLocaleDateString())
-      ).toBeInTheDocument();
-    });
+    expect(await screen.findByText(formatDay(firstPost.createdAt))).toBeInTheDocument();
   });
 
   it('renders sort headers as keyboard-accessible buttons', async () => {

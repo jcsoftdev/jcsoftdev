@@ -21,10 +21,18 @@ export interface OkJsonResponse {
   json(): Promise<unknown>;
 }
 
+export async function assertOk(res: OkJsonResponse, failure: string): Promise<void> {
+  if (res.ok) return;
+  const body = (await res.json().catch(() => ({}))) as { error?: string };
+  throw new Error(body.error ?? failure);
+}
+
 export async function assertOkJson<T>(res: OkJsonResponse, label: string): Promise<T> {
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `Failed to load ${label}: HTTP ${res.status ?? 'unknown'}`);
-  }
+  await assertOk(res, `Failed to load ${label}: HTTP ${res.status ?? 'unknown'}`);
+  return (await res.json()) as T;
+}
+
+export async function assertSaved<T>(res: OkJsonResponse, noun: string): Promise<T> {
+  await assertOk(res, `Could not save the ${noun}. Try again.`);
   return (await res.json()) as T;
 }

@@ -1,210 +1,99 @@
-/**
- * ProjectsTable component — admin projects list with TanStack Table.
- *
- * Design §10 — mirrors PostsTable pattern:
- * TanStack Table with offset pagination, sortable columns (name, featuredOrder, startedAt),
- * and a hard-delete button per row.
- */
-
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import {
-  type ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from '@tanstack/react-table';
-import { useState } from 'react';
-import { type Project, type ProjectsListResponse, projectsClient } from '../lib/api.js';
-import { assertOkJson } from '../lib/assert-ok.js';
+import type { ColumnDef } from '@tanstack/react-table';
+import { type Project, projectsClient } from '../lib/api.js';
+import { formatMonth } from '../lib/format-date.js';
 import { queryKeys } from '../lib/query.js';
-
-const PAGE_SIZE = 10;
+import { useDeleteRow } from '../lib/use-delete-row.js';
+import { usePagedList } from '../lib/use-paged-list.js';
+import { Alert } from './ui/Alert.js';
+import { buttonClass } from './ui/Button.js';
+import { ConfirmDelete } from './ui/ConfirmDelete.js';
+import { EmptyState } from './ui/EmptyState.js';
+import { PagedTable } from './ui/PagedTable.js';
+import { RowTitle } from './ui/RowTitle.js';
 
 export function ProjectsTable() {
-  const [page, setPage] = useState(0);
-  const qc = useQueryClient();
-
-  const params: Record<string, unknown> = {
-    limit: PAGE_SIZE,
-    offset: page * PAGE_SIZE,
-  };
-
-  const { data, isLoading, isError } = useQuery<ProjectsListResponse>({
-    queryKey: queryKeys.projects.list(params),
-    queryFn: async () => {
-      const res = await projectsClient.list({
-        limit: String(PAGE_SIZE),
-        offset: String(page * PAGE_SIZE),
-      });
-      return assertOkJson<ProjectsListResponse>(res, 'projects');
-    },
+  const list = usePagedList<Project>({
+    noun: 'projects',
+    queryKey: queryKeys.projects.list,
+    fetchPage: projectsClient.list,
   });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await projectsClient.delete(id);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { error?: string }).error ?? 'Request failed');
-      }
-      return res;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
-    },
+  const deletion = useDeleteRow({
+    noun: 'project',
+    invalidates: queryKeys.projects.all,
+    remove: projectsClient.delete,
   });
 
   const columns: ColumnDef<Project>[] = [
     {
       accessorKey: 'name',
       header: 'Name',
-    },
-    {
-      accessorKey: 'slug',
-      header: 'Slug',
+      cell: ({ row: { original: project } }) => (
+        <RowTitle
+          link={
+            <Link to="/projects/$id/edit" params={{ id: project.id }}>
+              {project.name}
+            </Link>
+          }
+          detail={project.slug}
+        />
+      ),
     },
     {
       accessorKey: 'featuredOrder',
-      header: 'Featured Order',
-      cell: ({ getValue }) => {
-        const val = getValue<number | null>();
-        return val ?? '—';
-      },
+      header: 'Order',
+      meta: { className: 'hidden md:table-cell tabular-nums' },
+      cell: ({ row }) => row.original.featuredOrder ?? 'Not featured',
     },
     {
       accessorKey: 'startedAt',
-      header: 'Started At',
-      cell: ({ getValue }) => {
-        const val = getValue<string | null>();
-        return val ? new Date(val).toLocaleDateString() : '—';
-      },
+      header: 'Started',
+      meta: { className: 'hidden md:table-cell whitespace-nowrap' },
+      cell: ({ row }) => (row.original.startedAt ? formatMonth(row.original.startedAt) : 'No date'),
     },
     {
       id: 'actions',
       header: 'Actions',
-      cell: ({ row }) => (
-        <div className="flex gap-2">
+      enableSorting: false,
+      meta: { className: 'w-px whitespace-nowrap text-right' },
+      cell: ({ row: { original: project } }) => (
+        <div className="flex justify-end gap-2">
           <Link
             to="/projects/$id/edit"
-            params={{ id: row.original.id }}
-            className="rounded border border-gray-300 px-2 py-0.5 text-xs hover:bg-gray-100"
+            params={{ id: project.id }}
+            className={`${buttonClass('secondary', 'sm')} max-sm:hidden`}
           >
             Edit
           </Link>
-          <button
-            type="button"
-            aria-label="Delete"
-            onClick={() => {
-              if (window.confirm(`Delete project "${row.original.name}"? This cannot be undone.`)) {
-                deleteMutation.mutate(row.original.id);
-              }
-            }}
-            disabled={deleteMutation.isPending}
-            className="rounded border border-red-400 px-2 py-0.5 text-xs text-red-600 hover:bg-red-50 disabled:opacity-40"
-          >
-            Delete
-          </button>
+          <ConfirmDelete
+            name={project.name}
+            pending={deletion.isPending}
+            onConfirm={() => deletion.mutate(project.id)}
+          />
         </div>
       ),
     },
   ];
 
-  const table = useReactTable({
-    data: data?.items ?? [],
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    manualPagination: true,
-    pageCount: data ? Math.ceil(data.total / PAGE_SIZE) : -1,
-  });
-
-  const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
-  const hasNextPage = page < totalPages - 1;
-  const hasPrevPage = page > 0;
-
-  if (isLoading) {
-    return <p className="p-4 text-gray-500">Loading...</p>;
-  }
-
-  if (isError) {
-    return <p className="p-4 text-red-600">Failed to load projects.</p>;
-  }
-
   return (
     <div className="flex flex-col gap-4">
-      {deleteMutation.error && (
-        <p role="alert" className="text-sm text-red-600">
-          {deleteMutation.error instanceof Error
-            ? deleteMutation.error.message
-            : 'Failed to delete project'}
-        </p>
-      )}
-
-      {/* Table */}
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id} className="border-b bg-gray-50">
-              {headerGroup.headers.map((header) => (
-                <th key={header.id} className="px-4 py-2 text-left font-medium text-gray-700">
-                  <button
-                    type="button"
-                    onClick={header.column.getToggleSortingHandler()}
-                    className="cursor-pointer font-medium"
-                  >
-                    {flexRender(header.column.columnDef.header, header.getContext())}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className="border-b hover:bg-gray-50">
-              {row.getVisibleCells().map((cell) => (
-                <td key={cell.id} className="px-4 py-2">
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </td>
-              ))}
-            </tr>
-          ))}
-          {table.getRowModel().rows.length === 0 && (
-            <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-gray-500">
-                No projects found.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-
-      {/* Pagination */}
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-gray-500">{data ? `${data.total} total projects` : ''}</span>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Previous"
-            onClick={() => setPage((p) => p - 1)}
-            disabled={!hasPrevPage}
-            className="rounded border px-3 py-1 text-sm disabled:opacity-40"
+      {deletion.error && <Alert>{deletion.error.message}</Alert>}
+      <PagedTable
+        list={list}
+        columns={columns}
+        empty={
+          <EmptyState
+            title="No projects yet"
+            action={
+              <Link to="/projects/new" className={buttonClass()}>
+                Add the first project
+              </Link>
+            }
           >
-            Previous
-          </button>
-          <button
-            type="button"
-            aria-label="Next"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={!hasNextPage}
-            className="rounded border px-3 py-1 text-sm disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      </div>
+            Projects you add here appear in the Work section of the site.
+          </EmptyState>
+        }
+      />
     </div>
   );
 }

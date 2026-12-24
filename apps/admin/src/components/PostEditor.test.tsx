@@ -98,6 +98,22 @@ describe('PostEditor — new post', () => {
     });
   });
 
+  it('creates the post with the status chosen in the form', async () => {
+    mockCreate.mockResolvedValue({ ok: true, json: async () => fakePost });
+    const user = userEvent.setup();
+    const { PostEditor } = await import('./PostEditor.js');
+    render(<PostEditor />, { wrapper });
+
+    await user.type(screen.getByRole('textbox', { name: /title/i }), 'My New Post');
+    await user.type(screen.getByRole('textbox', { name: /slug/i }), 'my-new-post');
+    await user.selectOptions(screen.getByRole('combobox', { name: /status/i }), 'published');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => {
+      expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ status: 'published' }));
+    });
+  });
+
   it('shows validation error when title is empty', async () => {
     const user = userEvent.setup();
     const { PostEditor } = await import('./PostEditor.js');
@@ -194,6 +210,18 @@ describe('PostEditor — edit existing post', () => {
     expect(screen.getByRole('textbox', { name: /content/i })).toHaveValue('# Hello');
     expect(screen.getByRole('textbox', { name: /excerpt/i })).toHaveValue('A short excerpt');
     expect(screen.getByRole('combobox', { name: /status/i })).toHaveValue('draft');
+  });
+
+  it('renders the saved content in the preview without an edit', async () => {
+    mockPreviewCompile.mockResolvedValue({
+      ok: true,
+      json: async () => ({ html: '<h1>Hello from the API</h1><script>alert(1)</script>' }),
+    });
+    const { PostEditor } = await import('./PostEditor.js');
+    const { container } = render(<PostEditor post={fakePost} />, { wrapper });
+
+    expect(await screen.findByText('Hello from the API')).toBeInTheDocument();
+    expect(container.querySelector('script')).toBeNull();
   });
 
   it('calls updatePost mutation when editing existing post', async () => {
