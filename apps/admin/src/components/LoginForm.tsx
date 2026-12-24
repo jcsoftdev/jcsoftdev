@@ -1,47 +1,32 @@
-import { useForm } from '@tanstack/react-form';
-import { useMutation } from '@tanstack/react-query';
+import { LoginForm as KitLoginForm, type LoginValues } from '@jcsoftdev/ui/auth/login-form';
+import { UiStringsProvider } from '@jcsoftdev/ui/i18n';
+import type { ReactNode } from 'react';
 import { signIn } from '../lib/auth.js';
-import { email, required } from '../lib/validators.js';
-import { AuthForm } from './ui/AuthForm.js';
-import { PasswordField, TextField } from './ui/Field.js';
 
-export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
-  const attempt = useMutation({ mutationFn: signIn, onSuccess: onSignedIn });
-  const form = useForm({
-    defaultValues: { email: '', password: '' },
-    onSubmit: ({ value }) => attempt.mutate({ ...value, email: value.email.trim() }),
-  });
+const EMAIL_ONLY_STRINGS = { enterIdentifier: 'Enter your email.' };
+
+interface LoginFormProps {
+  notice?: ReactNode;
+  help: ReactNode;
+  onSignedIn: () => void;
+}
+
+export function LoginForm({ notice, help, onSignedIn }: LoginFormProps) {
+  async function handleSubmit({ identifier, password }: LoginValues) {
+    await signIn({ email: identifier, password });
+    onSignedIn();
+  }
 
   return (
-    <AuthForm
-      onSubmit={form.handleSubmit}
-      submitLabel="Sign in"
-      pendingLabel="Signing in…"
-      pending={attempt.isPending}
-      error={attempt.error}
-    >
-      <form.Field name="email" validators={{ onSubmit: email }}>
-        {(field) => (
-          <TextField
-            field={field}
-            id="email"
-            label="Email"
-            type="email"
-            autoComplete="username"
-            spellCheck={false}
-          />
-        )}
-      </form.Field>
-      <form.Field name="password" validators={{ onSubmit: required('Password') }}>
-        {(field) => (
-          <PasswordField
-            field={field}
-            id="password"
-            label="Password"
-            autoComplete="current-password"
-          />
-        )}
-      </form.Field>
-    </AuthForm>
+    <UiStringsProvider strings={EMAIL_ONLY_STRINGS}>
+      <KitLoginForm onSubmit={handleSubmit}>
+        <KitLoginForm.Header title="Sign in" description="Manage what jcsoftdev.com shows." />
+        {notice}
+        <KitLoginForm.Error />
+        <KitLoginForm.Identifier label="Email" />
+        <KitLoginForm.Password forgot={help} />
+        <KitLoginForm.Submit />
+      </KitLoginForm>
+    </UiStringsProvider>
   );
 }

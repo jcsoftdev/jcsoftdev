@@ -112,7 +112,7 @@ describe('PostsTable', () => {
     const { PostsTable } = await import('./PostsTable.js');
     render(<PostsTable />, { wrapper });
 
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
   });
 
   it('shows status filter and filters posts by status', async () => {
@@ -126,11 +126,11 @@ describe('PostsTable', () => {
     render(<PostsTable />, { wrapper });
 
     // Status filter select should exist
-    const filter = await screen.findByRole('combobox', { name: /status/i });
+    const filter = await screen.findByRole('radiogroup', { name: /status/i });
     expect(filter).toBeInTheDocument();
 
     // Changing status filter triggers re-query
-    await user.selectOptions(filter, 'draft');
+    await user.click(screen.getByRole('radio', { name: 'Drafts' }));
     // After selection, mockPostsList should have been called again (first call + filter change)
     await waitFor(() => {
       expect(mockPostsList).toHaveBeenCalledTimes(2);

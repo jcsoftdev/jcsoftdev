@@ -13,6 +13,7 @@ export const Route = createFileRoute('/_auth/projects/$id/edit')({
 function EditPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const backToList = () => void navigate({ to: '/projects' });
   const query = useQuery({
     queryKey: queryKeys.projects.detail(id),
     queryFn: async () => assertOkJson<Project>(await projectsClient.get(id), 'project'),
@@ -25,7 +26,7 @@ function EditPage() {
       noun="project"
       query={query}
     >
-      {(project) => <ProjectForm project={project} onSaved={() => navigate({ to: '/projects' })} />}
+      {(project) => <ProjectForm project={project} onSaved={backToList} onCancel={backToList} />}
     </RecordPage>
   );
 }

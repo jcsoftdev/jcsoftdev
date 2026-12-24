@@ -1,4 +1,7 @@
-import { useForm } from '@tanstack/react-form';
+import { DatePicker } from '@jcsoftdev/ui/forms/date-picker';
+import { Input } from '@jcsoftdev/ui/forms/input';
+import { toast } from '@jcsoftdev/ui/overlays/toaster';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { marked } from 'marked';
 import { useState } from 'react';
@@ -8,13 +11,15 @@ import { queryKeys } from '../lib/query.js';
 import { useLivePreview } from '../lib/use-live-preview.js';
 import { required, slug } from '../lib/validators.js';
 import { ImageUploadWidget } from './ImageUploadWidget.js';
-import { TextField } from './ui/Field.js';
-import { FormLayout } from './ui/FormLayout.js';
+import { FormField } from './ui/FormField.js';
+import { FormCard, FormLayout } from './ui/FormLayout.js';
+import { dateControl, textControl } from './ui/form-controls.js';
 import { MarkdownField } from './ui/MarkdownField.js';
 
 interface ProjectFormProps {
   project?: Project;
   onSaved?: (project: Project) => void;
+  onCancel?: () => void;
 }
 
 interface ProjectValues {
@@ -65,7 +70,7 @@ function updateProject(project: Project, values: ProjectValues, heroMedia: Media
   });
 }
 
-export function ProjectForm({ project, onSaved }: ProjectFormProps) {
+export function ProjectForm({ project, onSaved, onCancel }: ProjectFormProps) {
   const queryClient = useQueryClient();
   const preview = useLivePreview(project?.description ?? '', renderMarkdown, PREVIEW_DELAY_MS);
   const [heroMedia, setHeroMedia] = useState<Media | null>(null);
@@ -80,6 +85,7 @@ export function ProjectForm({ project, onSaved }: ProjectFormProps) {
       ),
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
+      toast.success('Project saved');
       onSaved?.(saved);
     },
   });
@@ -99,24 +105,34 @@ export function ProjectForm({ project, onSaved }: ProjectFormProps) {
     onSubmit: ({ value }) => save.mutate(value),
   });
 
+  const dirty = useStore(form.store, (state) => state.isDirty) || heroMedia !== null;
+
   return (
     <FormLayout
       onSubmit={form.handleSubmit}
+      onCancel={onCancel}
       pending={save.isPending}
+      dirty={dirty}
       error={save.error}
       main={
-        <>
+        <FormCard title="Project">
           <form.Field name="name" validators={{ onChange: required('Name') }}>
-            {(field) => <TextField field={field} id="name-input" label="Name" />}
+            {(field) => (
+              <FormField field={field} id="name-input" label="Name">
+                <Input {...textControl(field)} />
+              </FormField>
+            )}
           </form.Field>
           <form.Field name="summary" validators={{ onChange: required('Summary') }}>
             {(field) => (
-              <TextField
+              <FormField
                 field={field}
                 id="summary-input"
                 label="Summary"
                 hint="One sentence. It is the first thing visitors read about the project."
-              />
+              >
+                <Input {...textControl(field)} />
+              </FormField>
             )}
           </form.Field>
           <form.Field name="description">
@@ -131,73 +147,68 @@ export function ProjectForm({ project, onSaved }: ProjectFormProps) {
               />
             )}
           </form.Field>
-        </>
+        </FormCard>
       }
       aside={
         <>
-          <form.Field name="slug" validators={{ onChange: slug }}>
-            {(field) => (
-              <TextField
-                field={field}
-                id="slug-input"
-                label="Slug"
-                placeholder="my-project"
-                spellCheck={false}
-              />
-            )}
-          </form.Field>
-          <form.Field name="featuredOrder">
-            {(field) => (
-              <TextField
-                field={field}
-                id="featured-order-input"
-                type="number"
-                label="Featured order"
-                hint="Lower numbers come first. Empty means not featured."
-                optional
-              />
-            )}
-          </form.Field>
-          <div className="grid grid-cols-2 gap-4">
+          <FormCard title="On the site">
+            <form.Field name="slug" validators={{ onChange: slug }}>
+              {(field) => (
+                <FormField field={field} id="slug-input" label="Slug">
+                  <Input {...textControl(field)} placeholder="my-project" spellCheck={false} />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="featuredOrder">
+              {(field) => (
+                <FormField
+                  field={field}
+                  id="featured-order-input"
+                  label="Featured order"
+                  hint="Lower numbers come first. Empty means not featured."
+                  optional
+                >
+                  <Input {...textControl(field)} type="number" />
+                </FormField>
+              )}
+            </form.Field>
+            <ImageUploadWidget
+              hasImage={Boolean(heroMedia ?? project?.heroMediaId)}
+              onSuccess={setHeroMedia}
+            />
+          </FormCard>
+          <FormCard title="Links">
+            <form.Field name="liveUrl">
+              {(field) => (
+                <FormField field={field} id="live-url-input" label="Live URL" optional>
+                  <Input {...textControl(field)} type="url" placeholder="https://" />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="repoUrl">
+              {(field) => (
+                <FormField field={field} id="repo-url-input" label="Repository URL" optional>
+                  <Input {...textControl(field)} type="url" placeholder="https://" />
+                </FormField>
+              )}
+            </form.Field>
+          </FormCard>
+          <FormCard title="Dates">
             <form.Field name="startedAt">
               {(field) => (
-                <TextField field={field} id="started-at-input" type="date" label="Started at" />
+                <FormField field={field} id="started-at-input" label="Started at" optional>
+                  <DatePicker {...dateControl(field)} />
+                </FormField>
               )}
             </form.Field>
             <form.Field name="endedAt">
               {(field) => (
-                <TextField field={field} id="ended-at-input" type="date" label="Ended at" />
+                <FormField field={field} id="ended-at-input" label="Ended at" optional>
+                  <DatePicker {...dateControl(field)} />
+                </FormField>
               )}
             </form.Field>
-          </div>
-          <form.Field name="liveUrl">
-            {(field) => (
-              <TextField
-                field={field}
-                id="live-url-input"
-                type="url"
-                label="Live URL"
-                placeholder="https://"
-                optional
-              />
-            )}
-          </form.Field>
-          <form.Field name="repoUrl">
-            {(field) => (
-              <TextField
-                field={field}
-                id="repo-url-input"
-                type="url"
-                label="Repository URL"
-                placeholder="https://"
-                optional
-              />
-            )}
-          </form.Field>
-          <ImageUploadWidget
-            hasImage={Boolean(heroMedia ?? project?.heroMediaId)}
-            onSuccess={setHeroMedia}
-          />
+          </FormCard>
         </>
       }
     />

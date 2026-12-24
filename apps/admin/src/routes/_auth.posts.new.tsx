@@ -8,10 +8,11 @@ export const Route = createFileRoute('/_auth/posts/new')({
 
 function NewPage() {
   const navigate = useNavigate();
+  const backToList = () => void navigate({ to: '/posts' });
 
   return (
     <Page title="New post" back={{ to: '/posts', label: 'Posts' }}>
-      <PostEditor onSaved={() => navigate({ to: '/posts' })} />
+      <PostEditor onSaved={backToList} onCancel={backToList} />
     </Page>
   );
 }

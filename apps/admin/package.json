@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@jcsoftdev/types": "workspace:*",
-    "@jcsoftdev/ui": "workspace:*",
+    "@jcsoftdev/ui": "^0.11.0",
     "@tanstack/react-form": "^1.29.1",
     "@tanstack/react-query": "^5.100.9",
     "@tanstack/react-router": "^1.117.0",
@@ -23,7 +23,6 @@
     "better-auth": "^1.6.9",
     "dompurify": "^3.2.6",
     "hono": "^4.7.11",
-    "lucide-react": "^1.96.0",
     "marked": "^18.0.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

@@ -58,7 +58,7 @@ describe('ImageUploadWidget', () => {
     const { ImageUploadWidget } = await import('./ImageUploadWidget.js');
     render(<ImageUploadWidget onSuccess={onSuccess} />, { wrapper });
 
-    expect(screen.getByTestId('file-input')).toBeInTheDocument();
+    expect(screen.getByLabelText(/hero image/i)).toBeInTheDocument();
   });
 
   it('calls presign API when file is selected', async () => {
@@ -82,7 +82,7 @@ describe('ImageUploadWidget', () => {
     render(<ImageUploadWidget onSuccess={onSuccess} />, { wrapper });
 
     const file = new File(['image data'], 'photo.jpg', { type: 'image/jpeg' });
-    const input = screen.getByTestId('file-input');
+    const input = screen.getByLabelText(/hero image/i);
     await user.upload(input, file);
 
     await waitFor(() => {
@@ -112,7 +112,7 @@ describe('ImageUploadWidget', () => {
     render(<ImageUploadWidget onSuccess={onSuccess} />, { wrapper });
 
     const file = new File(['image data'], 'photo.jpg', { type: 'image/jpeg' });
-    await user.upload(screen.getByTestId('file-input'), file);
+    await user.upload(screen.getByLabelText(/hero image/i), file);
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(uploadUrl, expect.objectContaining({ method: 'PUT' }));
@@ -140,7 +140,7 @@ describe('ImageUploadWidget', () => {
     render(<ImageUploadWidget onSuccess={onSuccess} />, { wrapper });
 
     const file = new File(['image data'], 'photo.jpg', { type: 'image/jpeg' });
-    await user.upload(screen.getByTestId('file-input'), file);
+    await user.upload(screen.getByLabelText(/hero image/i), file);
 
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledWith(fakeMedia);
@@ -153,12 +153,9 @@ describe('ImageUploadWidget', () => {
     render(<ImageUploadWidget onSuccess={onSuccess} />, { wrapper });
 
     const file = new File(['doc'], 'document.pdf', { type: 'application/pdf' });
-    const input = screen.getByTestId('file-input');
+    const input = screen.getByLabelText(/hero image/i);
 
-    // Use fireEvent.change to bypass userEvent's accept attribute checking
-    // so we can test our own client-side validation logic
-    Object.defineProperty(input, 'files', { value: [file], configurable: true });
-    fireEvent.change(input);
+    fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
       expect(screen.getByText(/file type not allowed/i)).toBeInTheDocument();
@@ -183,7 +180,7 @@ describe('ImageUploadWidget', () => {
     render(<ImageUploadWidget onSuccess={onSuccess} />, { wrapper });
 
     const file = new File(['image data'], 'photo.jpg', { type: 'image/jpeg' });
-    await user.upload(screen.getByTestId('file-input'), file);
+    await user.upload(screen.getByLabelText(/hero image/i), file);
 
     await waitFor(() => {
       expect(screen.getByText(/upload failed/i)).toBeInTheDocument();

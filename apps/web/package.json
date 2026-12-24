@@ -19,7 +19,6 @@
     "@astrojs/react": "^4.2.1",
     "@jcsoftdev/animations": "workspace:*",
     "@jcsoftdev/types": "workspace:*",
-    "@jcsoftdev/ui": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.1.7",
     "astro": "^5.7.13",

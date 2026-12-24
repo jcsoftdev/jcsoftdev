@@ -1,7 +1,8 @@
+import { Card, CardBody } from '@jcsoftdev/ui/containers/card';
+import { ErrorState } from '@jcsoftdev/ui/states/error-state';
+import { Skeleton } from '@jcsoftdev/ui/states/skeleton';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Alert } from './Alert.js';
-import { Button } from './Button.js';
 import { Page, type PageBack } from './Page.js';
 
 interface RecordPageProps<Item> {
@@ -13,31 +14,27 @@ interface RecordPageProps<Item> {
 }
 
 export function RecordPage<Item>({ title, back, noun, query, children }: RecordPageProps<Item>) {
-  const missing = query.data === undefined;
-
   return (
     <Page title={title} back={back}>
-      {missing && !query.isError && <FormSkeleton noun={noun} />}
-      {missing && query.isError && (
-        <div className="flex flex-col items-start gap-4">
-          <Alert>Could not load this {noun}. It may have been deleted, or the API is down.</Alert>
-          <Button variant="secondary" onClick={() => query.refetch()}>
-            Try again
-          </Button>
-        </div>
-      )}
-      {query.data !== undefined && children(query.data)}
+      {query.data === undefined ? <Unavailable noun={noun} query={query} /> : children(query.data)}
     </Page>
   );
 }
 
-function FormSkeleton({ noun }: { noun: string }) {
+function Unavailable<Item>({ noun, query }: Pick<RecordPageProps<Item>, 'noun' | 'query'>) {
   return (
-    <div role="status" className="flex flex-col gap-6">
-      <span className="sr-only">Loading {noun}</span>
-      <div className="skeleton h-10 w-full" />
-      <div className="skeleton h-10 w-2/3" />
-      <div className="skeleton h-72 w-full" />
-    </div>
+    <Card>
+      <CardBody>
+        {query.isError ? (
+          <ErrorState
+            title={`Could not load this ${noun}`}
+            description="It may have been deleted, or the API is down."
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <Skeleton variant="table" rows={6} label={`Loading ${noun}`} />
+        )}
+      </CardBody>
+    </Card>
   );
 }

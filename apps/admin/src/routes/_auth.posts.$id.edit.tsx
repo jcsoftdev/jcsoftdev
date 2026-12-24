@@ -13,6 +13,7 @@ export const Route = createFileRoute('/_auth/posts/$id/edit')({
 function EditPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const backToList = () => void navigate({ to: '/posts' });
   const query = useQuery({
     queryKey: queryKeys.posts.detail(id),
     queryFn: async () => assertOkJson<Post>(await postsClient.get(id), 'post'),
@@ -20,7 +21,7 @@ function EditPage() {
 
   return (
     <RecordPage title="Edit post" back={{ to: '/posts', label: 'Posts' }} noun="post" query={query}>
-      {(post) => <PostEditor post={post} onSaved={() => navigate({ to: '/posts' })} />}
+      {(post) => <PostEditor post={post} onSaved={backToList} onCancel={backToList} />}
     </RecordPage>
   );
 }

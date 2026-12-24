@@ -192,7 +192,7 @@ describe('PostEditor — new post', () => {
     const { PostEditor } = await import('./PostEditor.js');
     render(<PostEditor />, { wrapper });
 
-    expect(screen.getByTestId('file-input')).toBeInTheDocument();
+    expect(screen.getByLabelText(/hero image/i)).toBeInTheDocument();
   });
 });
 

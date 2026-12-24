@@ -99,6 +99,13 @@ const fakeProjects = [
   },
 ];
 
+async function askToDeleteFirstRow(user: ReturnType<typeof userEvent.setup>) {
+  const [menu] = await screen.findAllByRole('button', { name: /more actions/i });
+  if (!menu) throw new Error('No actions menu found');
+  await user.click(menu);
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+}
+
 describe('ProjectsTable', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -129,7 +136,7 @@ describe('ProjectsTable', () => {
     const { ProjectsTable } = await import('./ProjectsTable.js');
     render(<ProjectsTable />, { wrapper });
 
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
   });
 
   it('shows next/prev pagination buttons', async () => {
@@ -172,10 +179,7 @@ describe('ProjectsTable', () => {
     const { ProjectsTable } = await import('./ProjectsTable.js');
     render(<ProjectsTable />, { wrapper });
 
-    const deleteBtns = await screen.findAllByRole('button', { name: /delete/i });
-    const firstDeleteBtn = deleteBtns[0];
-    if (!firstDeleteBtn) throw new Error('No delete button found');
-    await user.click(firstDeleteBtn);
+    await askToDeleteFirstRow(user);
     await user.click(screen.getByRole('button', { name: 'Delete forever' }));
     await waitFor(() => {
       expect(mockProjectsDelete).toHaveBeenCalledWith('proj-1');
@@ -192,10 +196,7 @@ describe('ProjectsTable', () => {
     const { ProjectsTable } = await import('./ProjectsTable.js');
     render(<ProjectsTable />, { wrapper });
 
-    const deleteBtns = await screen.findAllByRole('button', { name: /delete/i });
-    const firstDeleteBtn = deleteBtns[0];
-    if (!firstDeleteBtn) throw new Error('No delete button found');
-    await user.click(firstDeleteBtn);
+    await askToDeleteFirstRow(user);
     expect(mockProjectsDelete).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Keep' }));
     expect(mockProjectsDelete).not.toHaveBeenCalled();
@@ -216,10 +217,7 @@ describe('ProjectsTable', () => {
     const { ProjectsTable } = await import('./ProjectsTable.js');
     render(<ProjectsTable />, { wrapper });
 
-    const deleteBtns = await screen.findAllByRole('button', { name: /delete/i });
-    const firstDeleteBtn = deleteBtns[0];
-    if (!firstDeleteBtn) throw new Error('No delete button found');
-    await user.click(firstDeleteBtn);
+    await askToDeleteFirstRow(user);
     await user.click(screen.getByRole('button', { name: 'Delete forever' }));
 
     await waitFor(() => {

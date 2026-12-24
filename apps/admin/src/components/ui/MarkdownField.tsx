@@ -1,17 +1,24 @@
+import { Label } from '@jcsoftdev/ui/forms/label';
+import { Textarea } from '@jcsoftdev/ui/forms/textarea';
+import { Segmented } from '@jcsoftdev/ui/navigation/segmented';
+import type { AnyFieldApi } from '@tanstack/react-form';
 import { useState } from 'react';
-import type { FieldProps } from './Field.js';
+import { textControl } from './form-controls.js';
 import { RenderedMarkup } from './RenderedMarkup.js';
 
 type Pane = 'write' | 'preview';
 
-const PANES: { id: Pane; label: string }[] = [
-  { id: 'write', label: 'Write' },
-  { id: 'preview', label: 'Preview' },
+const PANES: { value: Pane; label: string }[] = [
+  { value: 'write', label: 'Write' },
+  { value: 'preview', label: 'Preview' },
 ];
 
 const PANE_HEIGHT = 'min-h-[24rem] md:min-h-[32rem]';
 
-interface MarkdownFieldProps extends Pick<FieldProps, 'field' | 'id' | 'label'> {
+interface MarkdownFieldProps {
+  field: AnyFieldApi;
+  id: string;
+  label: string;
   placeholder: string;
   preview: { html: string | null; pending: boolean; schedule: (source: string) => void };
   previewTestId?: string;
@@ -20,51 +27,41 @@ interface MarkdownFieldProps extends Pick<FieldProps, 'field' | 'id' | 'label'> 
 export function MarkdownField(props: MarkdownFieldProps) {
   const { field, id, label, placeholder, preview, previewTestId } = props;
   const [pane, setPane] = useState<Pane>('write');
+  const control = textControl(field);
   const hiddenUnless = (shown: Pane) => (pane === shown ? '' : 'max-2xl:hidden');
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex min-h-8 items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-semibold text-ink">
-          {label}
-        </label>
-        <fieldset className="flex rounded-md bg-rail p-0.5 2xl:hidden">
-          <legend className="sr-only">Editor view</legend>
-          {PANES.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={pane === option.id}
-              onClick={() => setPane(option.id)}
-              className="min-h-8 rounded px-3 text-sm font-medium text-ink-muted transition-colors duration-150 hover:text-ink aria-pressed:bg-action-soft aria-pressed:text-ink"
-            >
-              {option.label}
-            </button>
-          ))}
-        </fieldset>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <Label htmlFor={id}>{label}</Label>
+        <Segmented
+          aria-label="Editor view"
+          className="2xl:hidden"
+          options={PANES}
+          value={pane}
+          onValueChange={(value) => setPane(value as Pane)}
+        />
       </div>
-      <div className="grid gap-6 2xl:grid-cols-2">
-        <textarea
+      <div className="grid gap-4 2xl:grid-cols-2">
+        <Textarea
+          {...control}
           id={id}
-          name={field.name}
-          value={field.state.value as string}
           placeholder={placeholder}
-          onBlur={field.handleBlur}
           onChange={(event) => {
-            field.handleChange(event.target.value);
+            control.onChange(event);
             preview.schedule(event.target.value);
           }}
-          className={`control resize-y font-mono leading-relaxed md:text-sm ${PANE_HEIGHT} ${hiddenUnless('write')}`}
+          className={`font-mono font-normal leading-relaxed ${PANE_HEIGHT} ${hiddenUnless('write')}`}
         />
         <section
           aria-label="Preview"
           aria-busy={preview.pending}
-          className={`min-w-0 overflow-auto rounded-md border border-line px-4 py-3 ${PANE_HEIGHT} ${hiddenUnless('preview')}`}
+          className={`min-w-0 overflow-auto rounded-input bg-surface-2 px-4 py-3 ${PANE_HEIGHT} ${hiddenUnless('preview')}`}
         >
           {preview.html ? (
             <RenderedMarkup html={preview.html} testId={previewTestId} />
           ) : (
-            <p className="text-ink-muted">
+            <p className="m-0 text-ink-3">
               {preview.pending ? 'Rendering preview…' : 'Preview will appear here as you write.'}
             </p>
           )}

@@ -117,7 +117,7 @@ async function createExperience(
   // — startedAt and displayOrder are non-optional server-side, and
   // ExperienceForm's own client-side validator blocks submission until
   // Display Order is filled too. The original test filled neither.
-  await page.getByLabel('Started At').fill('2024-01-01');
+  await page.getByLabel('Started At').fill('01/01/2024');
   await page.getByLabel('Display Order').fill('99');
 
   await page.getByRole('button', { name: /save/i }).click();

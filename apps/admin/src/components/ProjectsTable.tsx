@@ -1,3 +1,7 @@
+import { Button, buttonClasses } from '@jcsoftdev/ui/atoms/button';
+import { RowActions } from '@jcsoftdev/ui/containers/row-actions';
+import { Trash2 } from '@jcsoftdev/ui/icons';
+import { EmptyState } from '@jcsoftdev/ui/states/empty-state';
 import { Link } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { type Project, projectsClient } from '../lib/api.js';
@@ -5,10 +9,7 @@ import { formatMonth } from '../lib/format-date.js';
 import { queryKeys } from '../lib/query.js';
 import { useDeleteRow } from '../lib/use-delete-row.js';
 import { usePagedList } from '../lib/use-paged-list.js';
-import { Alert } from './ui/Alert.js';
-import { buttonClass } from './ui/Button.js';
-import { ConfirmDelete } from './ui/ConfirmDelete.js';
-import { EmptyState } from './ui/EmptyState.js';
+import { DeleteDialog } from './ui/DeleteDialog.js';
 import { PagedTable } from './ui/PagedTable.js';
 import { RowTitle } from './ui/RowTitle.js';
 
@@ -42,58 +43,66 @@ export function ProjectsTable() {
     {
       accessorKey: 'featuredOrder',
       header: 'Order',
-      meta: { className: 'hidden md:table-cell tabular-nums' },
+      meta: { className: 'max-md:hidden tabular-nums' },
       cell: ({ row }) => row.original.featuredOrder ?? 'Not featured',
     },
     {
       accessorKey: 'startedAt',
       header: 'Started',
-      meta: { className: 'hidden md:table-cell whitespace-nowrap' },
+      meta: { className: 'max-md:hidden whitespace-nowrap' },
       cell: ({ row }) => (row.original.startedAt ? formatMonth(row.original.startedAt) : 'No date'),
     },
     {
       id: 'actions',
       header: 'Actions',
       enableSorting: false,
-      meta: { className: 'w-px whitespace-nowrap text-right' },
-      cell: ({ row: { original: project } }) => (
-        <div className="flex justify-end gap-2">
-          <Link
-            to="/projects/$id/edit"
-            params={{ id: project.id }}
-            className={`${buttonClass('secondary', 'sm')} max-sm:hidden`}
-          >
-            Edit
-          </Link>
-          <ConfirmDelete
-            name={project.name}
-            pending={deletion.isPending}
-            onConfirm={() => deletion.mutate(project.id)}
+      meta: { className: 'w-px text-right' },
+      cell: ({ row: { original: project } }) => {
+        const name = project.name;
+        return (
+          <RowActions
+            label={`More actions for ${name}`}
+            primary={
+              <Button asChild size="sm" className="max-sm:hidden">
+                <Link to="/projects/$id/edit" params={{ id: project.id }}>
+                  Edit
+                </Link>
+              </Button>
+            }
+            items={[
+              {
+                id: 'delete',
+                label: 'Delete',
+                icon: <Trash2 />,
+                tone: 'danger',
+                onSelect: () => deletion.ask({ id: project.id, name }),
+              },
+            ]}
           />
-        </div>
-      ),
+        );
+      },
     },
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      {deletion.error && <Alert>{deletion.error.message}</Alert>}
+    <>
       <PagedTable
         list={list}
         columns={columns}
         empty={
           <EmptyState
+            icon="inbox"
             title="No projects yet"
+            description="Projects you add here appear in the Work section of the site."
             action={
-              <Link to="/projects/new" className={buttonClass()}>
+              <Link to="/projects/new" className={buttonClasses({ variant: 'primary' })}>
                 Add the first project
               </Link>
             }
-          >
-            Projects you add here appear in the Work section of the site.
-          </EmptyState>
+          />
         }
       />
-    </div>
+      <DeleteDialog deletion={deletion} />
+    </>
   );
 }

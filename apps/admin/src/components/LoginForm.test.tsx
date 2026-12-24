@@ -1,20 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoginForm } from './LoginForm.js';
 
 const { signIn } = vi.hoisted(() => ({ signIn: vi.fn() }));
 vi.mock('../lib/auth.js', () => ({ signIn }));
 
-function wrapper({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
-}
-
 function setup() {
   const onSignedIn = vi.fn();
-  render(<LoginForm onSignedIn={onSignedIn} />, { wrapper });
+  render(<LoginForm help={null} onSignedIn={onSignedIn} />);
   const user = userEvent.setup();
   const submit = async (email: string, password: string) => {
     if (email) await user.type(screen.getByLabelText('Email'), email);
@@ -53,9 +47,8 @@ describe('LoginForm', () => {
   });
 
   it.each([
-    ['', 'secret', /email is required/i],
-    ['not-an-email', 'secret', /valid email/i],
-    ['admin@example.com', '', /password is required/i],
+    ['', 'secret', /^enter your email\.$/i],
+    ['admin@example.com', '', /enter your password/i],
   ])('does not send email %j with password %j', async (email, password, message) => {
     const { submit } = setup();
 
@@ -70,7 +63,7 @@ describe('LoginForm', () => {
     const password = screen.getByLabelText('Password');
 
     expect(password).toHaveAttribute('type', 'password');
-    await user.click(screen.getByRole('button', { name: 'Show characters' }));
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
     expect(password).toHaveAttribute('type', 'text');
   });
 });

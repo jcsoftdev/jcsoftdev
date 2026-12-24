@@ -1,5 +1,13 @@
+import { Page as KitPage } from '@jcsoftdev/ui/containers/page';
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderBack,
+  PageHeaderLede,
+  PageHeaderTitle,
+} from '@jcsoftdev/ui/containers/page-header';
+import { ChevronLeft } from '@jcsoftdev/ui/icons';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export interface PageBack {
@@ -9,30 +17,34 @@ export interface PageBack {
 
 interface PageProps {
   title: string;
+  lede?: string;
   action?: ReactNode;
   back?: PageBack;
   children: ReactNode;
 }
 
-export function Page({ title, action, back, children }: PageProps) {
+export function Page({ title, lede, action, back, children }: PageProps) {
   return (
-    <main className="min-w-0 px-4 pt-6 pb-[calc(var(--tab-bar)+2rem)] sm:px-8 md:pt-10 lg:px-12">
-      <div className="mx-auto w-full max-w-7xl">
-        {back && (
-          <Link
-            to={back.to}
-            className="-ml-1 mb-2 inline-flex items-center gap-1.5 rounded px-1 py-1 text-sm font-medium text-ink-muted hover:text-ink"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            {back.label}
-          </Link>
-        )}
-        <div className="mb-6 flex min-h-10 flex-wrap items-center justify-between gap-3 md:mb-8">
-          <h1 className="text-2xl leading-tight tracking-tight">{title}</h1>
-          {action}
+    <KitPage className="mx-auto max-w-page-w px-4 py-6 sm:px-7 sm:py-8">
+      <PageHeader
+        back={
+          back && (
+            <PageHeaderBack asChild>
+              <Link to={back.to}>
+                <ChevronLeft aria-hidden="true" className="size-4" />
+                {back.label}
+              </Link>
+            </PageHeaderBack>
+          )
+        }
+      >
+        <div>
+          <PageHeaderTitle>{title}</PageHeaderTitle>
+          {lede && <PageHeaderLede>{lede}</PageHeaderLede>}
         </div>
-        {children}
-      </div>
-    </main>
+        {action && <PageHeaderActions>{action}</PageHeaderActions>}
+      </PageHeader>
+      {children}
+    </KitPage>
   );
 }

@@ -8,10 +8,11 @@ export const Route = createFileRoute('/_auth/projects/new')({
 
 function NewPage() {
   const navigate = useNavigate();
+  const backToList = () => void navigate({ to: '/projects' });
 
   return (
     <Page title="New project" back={{ to: '/projects', label: 'Projects' }}>
-      <ProjectForm onSaved={() => navigate({ to: '/projects' })} />
+      <ProjectForm onSaved={backToList} onCancel={backToList} />
     </Page>
   );
 }

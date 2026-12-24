@@ -4,7 +4,6 @@
     { "path": "./packages/config" },
     { "path": "./packages/types" },
     { "path": "./packages/db" },
-    { "path": "./packages/ui" },
     { "path": "./packages/animations" },
     { "path": "./apps/api" },
     { "path": "./apps/web" },

@@ -1,35 +1,51 @@
+import { Banner } from '@jcsoftdev/ui/containers/banner';
+import { Card, CardBody, CardHeader } from '@jcsoftdev/ui/containers/card';
+import { FormFooter } from '@jcsoftdev/ui/forms/form-footer';
 import type { ReactNode } from 'react';
-import { Alert } from './Alert.js';
-import { Button } from './Button.js';
 
 interface FormLayoutProps {
   onSubmit: () => void;
+  onCancel?: (() => void) | undefined;
   main: ReactNode;
   aside: ReactNode;
   pending: boolean;
+  dirty: boolean;
   error: Error | null;
 }
 
-export function FormLayout({ onSubmit, main, aside, pending, error }: FormLayoutProps) {
+export function FormLayout(props: FormLayoutProps) {
+  const { onSubmit, onCancel, main, aside, pending, dirty, error } = props;
+
   return (
     <form
       noValidate
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
         onSubmit();
       }}
     >
-      <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-6">{main}</div>
-        <div className="flex min-w-0 flex-col gap-6">{aside}</div>
+      <div className="grid items-start gap-4 @min-[900px]/page:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">{main}</div>
+        <div className="flex min-w-0 flex-col gap-4">{aside}</div>
       </div>
-      <div className="sticky bottom-[var(--tab-bar)] z-10 mt-8 flex flex-wrap items-center gap-3 border-t border-line bg-canvas py-3 md:py-4">
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Save'}
-        </Button>
-        {error && <Alert>{error.message}</Alert>}
-      </div>
+      {error && <Banner tone="danger">{error.message}</Banner>}
+      <FormFooter
+        className="-mx-4 bottom-(--app-bottom-bar,0px) bg-bg px-4 sm:-mx-7 sm:px-7"
+        busy={pending}
+        dirty={dirty}
+        {...(onCancel ? { onCancel } : {})}
+      />
     </form>
+  );
+}
+
+export function FormCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader title={<h2 className="m-0 text-body font-semibold">{title}</h2>} />
+      <CardBody className="flex flex-col gap-4">{children}</CardBody>
+    </Card>
   );
 }

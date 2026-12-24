@@ -8,10 +8,11 @@ export const Route = createFileRoute('/_auth/experiences/new')({
 
 function NewPage() {
   const navigate = useNavigate();
+  const backToList = () => void navigate({ to: '/experiences' });
 
   return (
     <Page title="New role" back={{ to: '/experiences', label: 'Experience' }}>
-      <ExperienceForm onSaved={() => navigate({ to: '/experiences' })} />
+      <ExperienceForm onSaved={backToList} onCancel={backToList} />
     </Page>
   );
 }

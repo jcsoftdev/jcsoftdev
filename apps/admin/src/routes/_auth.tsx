@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
-import { AdminNav } from '../components/AdminNav.js';
+import { AdminShell } from '../components/AdminShell.js';
 import { getSession } from '../lib/auth.js';
 
 export const Route = createFileRoute('/_auth')({
@@ -16,9 +16,8 @@ export const Route = createFileRoute('/_auth')({
 function AuthLayout() {
   const { session } = Route.useRouteContext();
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <AdminNav email={session.user.email} />
+    <AdminShell email={session.user.email}>
       <Outlet />
-    </div>
+    </AdminShell>
   );
 }

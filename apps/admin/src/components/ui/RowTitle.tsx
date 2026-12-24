@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
 
-export function RowTitle({ link, detail }: { link: ReactNode; detail?: string }) {
+interface RowTitleProps {
+  link: ReactNode;
+  detail?: string;
+}
+
+export function RowTitle({ link, detail }: RowTitleProps) {
   return (
-    <div className="flex min-w-0 flex-col [&_a]:font-semibold [&_a]:text-ink [&_a:hover]:text-action max-sm:[&_a]:underline max-sm:[&_a]:decoration-line-strong max-sm:[&_a]:underline-offset-4">
+    <div className="min-w-0 [&_a:hover]:text-accent-ink [&_a]:font-semibold [&_a]:text-body [&_a]:text-ink">
       {link}
-      {detail && <span className="font-mono text-xs wrap-anywhere text-ink-muted">{detail}</span>}
+      {detail && <p className="m-0 line-clamp-1 text-ink-3 text-meta wrap-anywhere">{detail}</p>}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export interface PagedList<Row> {
   rows: Row[] | undefined;
   total: number;
   page: number;
-  pageCount: number;
+  pageSize: number;
   failed: boolean;
   goToPage: (page: number) => void;
   retry: () => void;
@@ -29,8 +29,8 @@ export interface PagedList<Row> {
 
 export function usePagedList<Row>(options: PagedListOptions): PagedList<Row> {
   const { noun, filters = {}, queryKey, fetchPage } = options;
-  const [page, setPage] = useState(0);
-  const query = { limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE), ...filters };
+  const [page, setPage] = useState(1);
+  const query = { limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE), ...filters };
 
   const { data, isError, refetch } = useQuery<PageOf<Row>>({
     queryKey: queryKey(query),
@@ -40,14 +40,14 @@ export function usePagedList<Row>(options: PagedListOptions): PagedList<Row> {
 
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  if (data && page >= pageCount) setPage(pageCount - 1);
+  if (data && page > pageCount) setPage(pageCount);
 
   return {
     noun,
     rows: data?.items,
     total,
     page,
-    pageCount,
+    pageSize: PAGE_SIZE,
     failed: isError && !data,
     goToPage: setPage,
     retry: () => void refetch(),

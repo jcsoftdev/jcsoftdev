@@ -1,4 +1,8 @@
-import { useForm } from '@tanstack/react-form';
+import { Input } from '@jcsoftdev/ui/forms/input';
+import { NativeSelect } from '@jcsoftdev/ui/forms/native-select';
+import { Textarea } from '@jcsoftdev/ui/forms/textarea';
+import { toast } from '@jcsoftdev/ui/overlays/toaster';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type Media, type Post, type PostStatus, postsClient, previewClient } from '../lib/api.js';
@@ -7,13 +11,15 @@ import { queryKeys } from '../lib/query.js';
 import { useLivePreview } from '../lib/use-live-preview.js';
 import { required, slug } from '../lib/validators.js';
 import { ImageUploadWidget } from './ImageUploadWidget.js';
-import { SelectField, TextAreaField, TextField } from './ui/Field.js';
-import { FormLayout } from './ui/FormLayout.js';
+import { FormField } from './ui/FormField.js';
+import { FormCard, FormLayout } from './ui/FormLayout.js';
+import { textControl } from './ui/form-controls.js';
 import { MarkdownField } from './ui/MarkdownField.js';
 
 interface PostEditorProps {
   post?: Post;
   onSaved?: (post: Post) => void;
+  onCancel?: () => void;
 }
 
 interface PostValues {
@@ -39,7 +45,7 @@ async function renderMdx(source: string): Promise<string | null> {
   return html;
 }
 
-export function PostEditor({ post, onSaved }: PostEditorProps) {
+export function PostEditor({ post, onSaved, onCancel }: PostEditorProps) {
   const queryClient = useQueryClient();
   const preview = useLivePreview(post?.content ?? '', renderMdx, PREVIEW_DELAY_MS);
   const [heroMedia, setHeroMedia] = useState<Media | null>(null);
@@ -57,6 +63,7 @@ export function PostEditor({ post, onSaved }: PostEditorProps) {
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.posts.all });
+      toast.success('Post saved');
       onSaved?.(saved);
     },
   });
@@ -72,15 +79,23 @@ export function PostEditor({ post, onSaved }: PostEditorProps) {
     onSubmit: ({ value }) => save.mutate(value),
   });
 
+  const dirty = useStore(form.store, (state) => state.isDirty) || heroMedia !== null;
+
   return (
     <FormLayout
       onSubmit={form.handleSubmit}
+      onCancel={onCancel}
       pending={save.isPending}
+      dirty={dirty}
       error={save.error}
       main={
-        <>
+        <FormCard title="Post">
           <form.Field name="title" validators={{ onChange: required('Title') }}>
-            {(field) => <TextField field={field} id="title-input" label="Title" />}
+            {(field) => (
+              <FormField field={field} id="title-input" label="Title">
+                <Input {...textControl(field)} />
+              </FormField>
+            )}
           </form.Field>
           <form.Field name="content">
             {(field) => (
@@ -93,47 +108,44 @@ export function PostEditor({ post, onSaved }: PostEditorProps) {
               />
             )}
           </form.Field>
-        </>
+        </FormCard>
       }
       aside={
         <>
-          <form.Field name="status">
-            {(field) => (
-              <SelectField
-                field={field}
-                id="status-input"
-                label="Status"
-                hint="Only published posts appear on the site."
-                options={STATUS_OPTIONS}
-              />
-            )}
-          </form.Field>
-          <form.Field name="slug" validators={{ onChange: slug }}>
-            {(field) => (
-              <TextField
-                field={field}
-                id="post-slug-input"
-                label="Slug"
-                placeholder="my-post"
-                spellCheck={false}
-              />
-            )}
-          </form.Field>
-          <form.Field name="excerpt">
-            {(field) => (
-              <TextAreaField
-                field={field}
-                id="excerpt-input"
-                label="Excerpt"
-                hint="Shown in the list of posts."
-                optional
-              />
-            )}
-          </form.Field>
-          <ImageUploadWidget
-            hasImage={Boolean(heroMedia ?? post?.heroMediaId)}
-            onSuccess={setHeroMedia}
-          />
+          <FormCard title="Publishing">
+            <form.Field name="status">
+              {(field) => (
+                <FormField
+                  field={field}
+                  id="status-input"
+                  label="Status"
+                  hint="Only published posts appear on the site."
+                >
+                  <NativeSelect {...textControl(field)} options={STATUS_OPTIONS} />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="slug" validators={{ onChange: slug }}>
+              {(field) => (
+                <FormField field={field} id="post-slug-input" label="Slug">
+                  <Input {...textControl(field)} placeholder="my-post" spellCheck={false} />
+                </FormField>
+              )}
+            </form.Field>
+          </FormCard>
+          <FormCard title="In the list of posts">
+            <form.Field name="excerpt">
+              {(field) => (
+                <FormField field={field} id="excerpt-input" label="Excerpt" optional>
+                  <Textarea {...textControl(field)} rows={4} />
+                </FormField>
+              )}
+            </form.Field>
+            <ImageUploadWidget
+              hasImage={Boolean(heroMedia ?? post?.heroMediaId)}
+              onSuccess={setHeroMedia}
+            />
+          </FormCard>
         </>
       }
     />

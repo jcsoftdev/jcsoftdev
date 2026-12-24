@@ -101,6 +101,13 @@ const fakeExperiences = [
   },
 ];
 
+async function askToDeleteFirstRow(user: ReturnType<typeof userEvent.setup>) {
+  const [menu] = await screen.findAllByRole('button', { name: /more actions/i });
+  if (!menu) throw new Error('No actions menu found');
+  await user.click(menu);
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+}
+
 describe('ExperiencesTable', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -131,7 +138,7 @@ describe('ExperiencesTable', () => {
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
     render(<ExperiencesTable />, { wrapper });
 
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
   });
 
   it('shows next/prev pagination buttons', async () => {
@@ -174,10 +181,7 @@ describe('ExperiencesTable', () => {
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
     render(<ExperiencesTable />, { wrapper });
 
-    const deleteBtns = await screen.findAllByRole('button', { name: /delete/i });
-    const firstDeleteBtn = deleteBtns[0];
-    if (!firstDeleteBtn) throw new Error('No delete button found');
-    await user.click(firstDeleteBtn);
+    await askToDeleteFirstRow(user);
     await user.click(screen.getByRole('button', { name: 'Delete forever' }));
     await waitFor(() => {
       expect(mockExperiencesDelete).toHaveBeenCalledWith('exp-1');
@@ -194,10 +198,7 @@ describe('ExperiencesTable', () => {
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
     render(<ExperiencesTable />, { wrapper });
 
-    const deleteBtns = await screen.findAllByRole('button', { name: /delete/i });
-    const firstDeleteBtn = deleteBtns[0];
-    if (!firstDeleteBtn) throw new Error('No delete button found');
-    await user.click(firstDeleteBtn);
+    await askToDeleteFirstRow(user);
     expect(mockExperiencesDelete).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Keep' }));
     expect(mockExperiencesDelete).not.toHaveBeenCalled();
@@ -218,10 +219,7 @@ describe('ExperiencesTable', () => {
     const { ExperiencesTable } = await import('./ExperiencesTable.js');
     render(<ExperiencesTable />, { wrapper });
 
-    const deleteBtns = await screen.findAllByRole('button', { name: /delete/i });
-    const firstDeleteBtn = deleteBtns[0];
-    if (!firstDeleteBtn) throw new Error('No delete button found');
-    await user.click(firstDeleteBtn);
+    await askToDeleteFirstRow(user);
     await user.click(screen.getByRole('button', { name: 'Delete forever' }));
 
     await waitFor(() => {

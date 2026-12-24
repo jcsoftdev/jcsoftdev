@@ -1,15 +1,22 @@
-import { useForm } from '@tanstack/react-form';
+import { DatePicker } from '@jcsoftdev/ui/forms/date-picker';
+import { FormGrid } from '@jcsoftdev/ui/forms/form-grid';
+import { Input } from '@jcsoftdev/ui/forms/input';
+import { Textarea } from '@jcsoftdev/ui/forms/textarea';
+import { toast } from '@jcsoftdev/ui/overlays/toaster';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type Experience, experiencesClient } from '../lib/api.js';
 import { assertSaved } from '../lib/assert-ok.js';
 import { queryKeys } from '../lib/query.js';
 import { required } from '../lib/validators.js';
-import { TextAreaField, TextField } from './ui/Field.js';
-import { FormLayout } from './ui/FormLayout.js';
+import { FormField } from './ui/FormField.js';
+import { FormCard, FormLayout } from './ui/FormLayout.js';
+import { dateControl, textControl } from './ui/form-controls.js';
 
 interface ExperienceFormProps {
   experience?: Experience;
   onSaved?: (experience: Experience) => void;
+  onCancel?: () => void;
 }
 
 interface ExperienceValues {
@@ -46,7 +53,7 @@ function updateExperience(id: string, values: ExperienceValues) {
   });
 }
 
-export function ExperienceForm({ experience, onSaved }: ExperienceFormProps) {
+export function ExperienceForm({ experience, onSaved, onCancel }: ExperienceFormProps) {
   const queryClient = useQueryClient();
 
   const save = useMutation({
@@ -57,6 +64,7 @@ export function ExperienceForm({ experience, onSaved }: ExperienceFormProps) {
       ),
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.experiences.all });
+      toast.success('Role saved');
       onSaved?.(saved);
     },
   });
@@ -74,70 +82,93 @@ export function ExperienceForm({ experience, onSaved }: ExperienceFormProps) {
     onSubmit: ({ value }) => save.mutate(value),
   });
 
+  const dirty = useStore(form.store, (state) => state.isDirty);
+
   return (
     <FormLayout
       onSubmit={form.handleSubmit}
+      onCancel={onCancel}
       pending={save.isPending}
+      dirty={dirty}
       error={save.error}
       main={
-        <>
-          <form.Field name="company" validators={{ onChange: required('Company') }}>
-            {(field) => <TextField field={field} id="company-input" label="Company" />}
-          </form.Field>
-          <form.Field name="role" validators={{ onChange: required('Role') }}>
-            {(field) => <TextField field={field} id="role-input" label="Role" />}
-          </form.Field>
+        <FormCard title="Role">
+          <FormGrid>
+            <form.Field name="company" validators={{ onChange: required('Company') }}>
+              {(field) => (
+                <FormField field={field} id="company-input" label="Company">
+                  <Input {...textControl(field)} />
+                </FormField>
+              )}
+            </form.Field>
+            <form.Field name="role" validators={{ onChange: required('Role') }}>
+              {(field) => (
+                <FormField field={field} id="role-input" label="Role">
+                  <Input {...textControl(field)} />
+                </FormField>
+              )}
+            </form.Field>
+          </FormGrid>
           <form.Field name="summary">
             {(field) => (
-              <TextAreaField
+              <FormField
                 field={field}
                 id="summary-exp-input"
                 label="Summary"
                 hint="What you were responsible for and what came out of it."
-                rows={8}
                 optional
-              />
+              >
+                <Textarea {...textControl(field)} rows={10} />
+              </FormField>
             )}
           </form.Field>
-        </>
+        </FormCard>
       }
       aside={
         <>
-          <div className="grid grid-cols-2 gap-4">
+          <FormCard title="When and where">
             <form.Field name="startedAt" validators={{ onSubmit: required('Start date') }}>
               {(field) => (
-                <TextField field={field} id="exp-started-at-input" type="date" label="Started at" />
+                <FormField field={field} id="exp-started-at-input" label="Started at">
+                  <DatePicker {...dateControl(field)} />
+                </FormField>
               )}
             </form.Field>
             <form.Field name="endedAt">
               {(field) => (
-                <TextField field={field} id="exp-ended-at-input" type="date" label="Ended at" />
+                <FormField
+                  field={field}
+                  id="exp-ended-at-input"
+                  label="Ended at"
+                  hint="Leave it empty for a current role."
+                  optional
+                >
+                  <DatePicker {...dateControl(field)} />
+                </FormField>
               )}
             </form.Field>
-          </div>
-          <p className="-mt-4 text-sm text-ink-muted">Leave the end empty for a current role.</p>
-          <form.Field name="location">
-            {(field) => (
-              <TextField
-                field={field}
-                id="location-input"
-                label="Location"
-                placeholder="Lima, Peru"
-                optional
-              />
-            )}
-          </form.Field>
-          <form.Field name="displayOrder" validators={{ onChange: required('Display order') }}>
-            {(field) => (
-              <TextField
-                field={field}
-                id="display-order-input"
-                type="number"
-                label="Display order"
-                hint="Lower numbers come first."
-              />
-            )}
-          </form.Field>
+            <form.Field name="location">
+              {(field) => (
+                <FormField field={field} id="location-input" label="Location" optional>
+                  <Input {...textControl(field)} placeholder="Lima, Peru" />
+                </FormField>
+              )}
+            </form.Field>
+          </FormCard>
+          <FormCard title="On the site">
+            <form.Field name="displayOrder" validators={{ onChange: required('Display order') }}>
+              {(field) => (
+                <FormField
+                  field={field}
+                  id="display-order-input"
+                  label="Display order"
+                  hint="Lower numbers come first."
+                >
+                  <Input {...textControl(field)} type="number" />
+                </FormField>
+              )}
+            </form.Field>
+          </FormCard>
         </>
       }
     />

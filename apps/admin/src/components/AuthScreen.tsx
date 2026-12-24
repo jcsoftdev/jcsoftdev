@@ -1,23 +1,18 @@
+import { AuthLayout } from '@jcsoftdev/ui/auth/auth-layout';
+import { Stack } from '@jcsoftdev/ui/auth/stack';
 import type { ReactNode } from 'react';
 import { Brand } from './ui/Brand.js';
 
-interface AuthScreenProps {
-  title: string;
-  intro?: string;
-  children: ReactNode;
-}
-
-export function AuthScreen({ title, intro, children }: AuthScreenProps) {
+export function AuthScreen({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center px-5 pt-[12vh] pb-10 md:pt-[20vh]">
-      <div className="flex w-full max-w-sm flex-col gap-8">
-        <Brand />
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl leading-tight tracking-tight">{title}</h1>
-          {intro && <p>{intro}</p>}
-        </div>
-        {children}
-      </div>
+    <main>
+      <AuthLayout panel="solid" className="min-h-dvh">
+        <AuthLayout.Brand>
+          <Brand />
+        </AuthLayout.Brand>
+        <AuthLayout.Art look={Stack} />
+        <AuthLayout.Panel>{children}</AuthLayout.Panel>
+      </AuthLayout>
     </main>
   );
 }

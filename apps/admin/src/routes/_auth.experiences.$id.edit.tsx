@@ -13,6 +13,7 @@ export const Route = createFileRoute('/_auth/experiences/$id/edit')({
 function EditPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const backToList = () => void navigate({ to: '/experiences' });
   const query = useQuery({
     queryKey: queryKeys.experiences.detail(id),
     queryFn: async () => assertOkJson<Experience>(await experiencesClient.get(id), 'experience'),
@@ -26,7 +27,7 @@ function EditPage() {
       query={query}
     >
       {(experience) => (
-        <ExperienceForm experience={experience} onSaved={() => navigate({ to: '/experiences' })} />
+        <ExperienceForm experience={experience} onSaved={backToList} onCancel={backToList} />
       )}
     </RecordPage>
   );

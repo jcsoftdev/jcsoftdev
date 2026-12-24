@@ -4,7 +4,6 @@ RUN corepack enable
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY packages/config/package.json packages/config/
 COPY packages/animations/package.json packages/animations/
-COPY packages/ui/package.json packages/ui/
 COPY packages/types/package.json packages/types/
 COPY apps/web/package.json apps/web/
 
@@ -12,7 +11,6 @@ FROM manifests AS build
 RUN pnpm install --frozen-lockfile --filter @jcsoftdev/web...
 COPY packages/config ./packages/config
 COPY packages/animations ./packages/animations
-COPY packages/ui ./packages/ui
 COPY packages/types ./packages/types
 COPY apps/web ./apps/web
 WORKDIR /repo/apps/web

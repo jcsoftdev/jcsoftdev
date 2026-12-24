@@ -1,6 +1,6 @@
+import { buttonClasses } from '@jcsoftdev/ui/atoms/button';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ProjectsTable } from '../components/ProjectsTable.js';
-import { buttonClass } from '../components/ui/Button.js';
 import { Page } from '../components/ui/Page.js';
 
 export const Route = createFileRoute('/_auth/projects/')({
@@ -11,8 +11,9 @@ function ListPage() {
   return (
     <Page
       title="Projects"
+      lede="The work shown on the site."
       action={
-        <Link to="/projects/new" className={buttonClass()}>
+        <Link to="/projects/new" className={buttonClasses({ variant: 'primary' })}>
           New project
         </Link>
       }

@@ -4,12 +4,10 @@ WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY packages/config/package.json packages/config/
-COPY packages/ui/package.json packages/ui/
 COPY packages/types/package.json packages/types/
 COPY apps/admin/package.json apps/admin/
 RUN pnpm install --frozen-lockfile --filter @jcsoftdev/admin...
 COPY packages/config ./packages/config
-COPY packages/ui ./packages/ui
 COPY packages/types ./packages/types
 COPY apps/admin ./apps/admin
 # Vite inlines VITE_* at build time and this Dockerfile never copies the

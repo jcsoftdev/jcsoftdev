@@ -1,8 +1,10 @@
+import { Banner } from '@jcsoftdev/ui/containers/banner';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { AuthScreen } from '../components/AuthScreen.js';
 import { PasswordLinkForm } from '../components/PasswordLinkForm.js';
-import { textLink } from '../components/ui/text-link.js';
+import { AuthMessage } from '../components/ui/AuthForm.js';
+import { authLink } from '../components/ui/auth-link.js';
 
 export const Route = createFileRoute('/forgot-password')({
   component: ForgotPasswordPage,
@@ -11,34 +13,25 @@ export const Route = createFileRoute('/forgot-password')({
 function ForgotPasswordPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  if (sentTo) {
-    return (
-      <AuthScreen
-        title="Check your email"
-        intro={`If ${sentTo} is the admin account, a link is on its way. It works once and expires in 15 minutes.`}
-      >
-        <BackToSignIn />
-      </AuthScreen>
-    );
-  }
-
   return (
-    <AuthScreen
-      title="Choose a password"
-      intro="We will email you a link to set a new password for the admin."
-    >
-      <PasswordLinkForm onSent={setSentTo} />
-      <BackToSignIn />
+    <AuthScreen>
+      {sentTo ? <LinkSent email={sentTo} /> : <PasswordLinkForm onSent={setSentTo} />}
+      <div className="mx-auto mt-5 w-full max-w-110">
+        <Link to="/login" className={authLink}>
+          Back to sign in
+        </Link>
+      </div>
     </AuthScreen>
   );
 }
 
-function BackToSignIn() {
+function LinkSent({ email }: { email: string }) {
   return (
-    <p>
-      <Link to="/login" className={textLink}>
-        Back to sign in
-      </Link>
-    </p>
+    <AuthMessage
+      title="Check your email"
+      description={`If ${email} is the admin account, a link is on its way.`}
+    >
+      <Banner tone="info">The link works once and expires in 15 minutes.</Banner>
+    </AuthMessage>
   );
 }
