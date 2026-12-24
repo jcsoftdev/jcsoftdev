@@ -234,13 +234,17 @@ describe('sign-in limits', () => {
   });
 
   it('refuses the hundred-and-first attempt on one email from changing addresses', async () => {
-    const { signIn } = await appWithOwner();
-    const signInFrom = (address: number) =>
-      signIn('not the password', OWNER.email, { 'X-Forwarded-For': `10.0.0.${address}` });
+    const { post, signIn } = await appWithOwner();
+    const from = (address: number) => ({ 'X-Forwarded-For': `10.0.0.${address}` });
+    const attemptWithoutPassword = (address: number) =>
+      post('/sign-in/email', { email: OWNER.email }, from(address));
 
-    const answers = await Promise.all(Array.from({ length: 101 }, (_, i) => signInFrom(i)));
+    const answers = await Promise.all(
+      Array.from({ length: 100 }, (_, address) => attemptWithoutPassword(address))
+    );
 
-    expect(answers.filter(({ status }) => status === 429)).toHaveLength(1);
+    expect(answers.filter(({ status }) => status === 429)).toHaveLength(0);
+    expect((await signIn(PASSWORD, OWNER.email, from(100))).status).toBe(429);
   });
 
   it('refuses the sixth link from one address, and still sends the owner theirs', async () => {
