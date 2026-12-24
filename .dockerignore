@@ -1,8 +1,11 @@
-node_modules/
-.turbo/
-dist/
-.astro/
-.output/
+**/node_modules
+**/.turbo
+**/dist
+**/.astro
+**/.output
+**/*.test.ts
+**/*.test.tsx
+**/README.md
 .git/
 .cache/
 *.env

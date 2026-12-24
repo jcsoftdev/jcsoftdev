@@ -1,7 +1,7 @@
 # Stage 1: Install dependencies and build
 FROM node:24-alpine AS build
 WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@10 --activate
+RUN corepack enable
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY packages/config/package.json packages/config/
 COPY packages/ui/package.json packages/ui/

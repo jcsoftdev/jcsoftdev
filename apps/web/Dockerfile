@@ -1,13 +1,14 @@
-# Stage 1: Install dependencies and build
-FROM node:24-alpine AS build
+FROM node:24-alpine AS manifests
 WORKDIR /repo
-RUN corepack enable && corepack prepare pnpm@10 --activate
+RUN corepack enable
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY packages/config/package.json packages/config/
 COPY packages/animations/package.json packages/animations/
 COPY packages/ui/package.json packages/ui/
 COPY packages/types/package.json packages/types/
 COPY apps/web/package.json apps/web/
+
+FROM manifests AS build
 RUN pnpm install --frozen-lockfile --filter @jcsoftdev/web...
 COPY packages/config ./packages/config
 COPY packages/animations ./packages/animations
@@ -24,12 +25,15 @@ ENV PUBLIC_PLAUSIBLE_HOST=${PUBLIC_PLAUSIBLE_HOST}
 ENV PLAUSIBLE_DOMAIN=${PLAUSIBLE_DOMAIN}
 RUN pnpm run build
 
-# Stage 2: Runtime
+FROM manifests AS prod-deps
+RUN pnpm install --prod --frozen-lockfile --filter @jcsoftdev/web... \
+  && rm -rf node_modules/.pnpm/next@* node_modules/.pnpm/@next+*
+
 FROM node:24-alpine AS runtime
 WORKDIR /repo
-# node:24-alpine ships a built-in non-root `node` user (uid/gid 1000).
-# --chown flips ownership of the copied tree so the runtime can read it as that user.
-COPY --from=build --chown=node:node /repo /repo
+COPY --from=prod-deps --chown=node:node /repo /repo
+COPY --chown=node:node apps/web/server.mjs ./apps/web/
+COPY --from=build --chown=node:node /repo/apps/web/dist ./apps/web/dist
 WORKDIR /repo/apps/web
 EXPOSE 4321
 ENV HOST=0.0.0.0
