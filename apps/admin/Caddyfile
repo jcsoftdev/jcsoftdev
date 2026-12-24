@@ -1,5 +1,11 @@
 :80 {
     root * /usr/share/caddy
+    header {
+        Content-Security-Policy "frame-ancestors 'none'"
+        X-Frame-Options DENY
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+    }
     try_files {path} /index.html
     file_server
 }

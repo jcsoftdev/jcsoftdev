@@ -17,6 +17,7 @@ import { buildCookieConfig } from './auth.js';
 import { AUTH_BASE_PATH } from './auth-paths.js';
 import { log } from './logger.js';
 import { normalizeEmail } from './normalize-email.js';
+import { trackPasswordChanges } from './password-changes.js';
 import type { ValkeyClient } from './valkey.js';
 
 // ---------------------------------------------------------------------------
@@ -111,6 +112,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
 
   const cookieConfig = buildCookieConfig({ nodeEnv, cookieDomain });
   const secondaryStorage = createValkeySecondaryStorage(valkeyClient);
+  const passwordChanges = trackPasswordChanges(valkeyClient);
   const allowedEmails = new Set(adminEmails.map(normalizeEmail));
 
   // Build database config — Drizzle adapter when DB is available, otherwise
@@ -166,6 +168,7 @@ export function createAuthInstance(input: CreateAuthInstanceInput): any {
       minPasswordLength: MIN_PASSWORD_LENGTH,
       resetPasswordTokenExpiresIn: RESET_LINK_LIFETIME_SECONDS,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }) => passwordChanges.record(user.id),
       sendResetPassword: async ({ user, url }) => {
         if (!allowedEmails.has(normalizeEmail(user.email))) {
           log.warn('password-reset.email_not_allowed');

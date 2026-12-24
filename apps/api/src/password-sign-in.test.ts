@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp } from './app.js';
 import { createAuthInstance } from './lib/auth-config.js';
+import { trackPasswordChanges } from './lib/password-changes.js';
+import { authMiddleware } from './middleware/auth.js';
 import { inMemoryValkey } from './test/in-memory-valkey.js';
 
 const API_URL = 'http://localhost:3000';
@@ -32,7 +34,13 @@ async function appWithOwner() {
   const ownerAccounts = () => context.internalAdapter.findAccounts(owner.id);
   await context.internalAdapter.createUser({ ...FORMER_ADMIN, emailVerified: false });
 
-  const app = createApp({ corsOrigins: [ADMIN_URL], authHandler: auth.handler, valkey });
+  const app = createApp({
+    corsOrigins: [ADMIN_URL],
+    adminEmails: [OWNER.email],
+    authHandler: auth.handler,
+    authMiddlewareHandler: authMiddleware(auth, trackPasswordChanges(valkey)),
+    valkey,
+  });
   const post = (path: string, body: Record<string, unknown>, headers = {}) =>
     app.request(`${API_URL}/auth${path}`, {
       method: 'POST',
@@ -40,8 +48,8 @@ async function appWithOwner() {
       body: JSON.stringify(body),
     });
 
-  const requestReset = (email = OWNER.email) =>
-    post('/request-password-reset', { email, redirectTo: RESET_PAGE });
+  const requestReset = (email = OWNER.email, headers = {}) =>
+    post('/request-password-reset', { email, redirectTo: RESET_PAGE }, headers);
   const signIn = (password: string, email = OWNER.email, headers = {}) =>
     post('/sign-in/email', { email, password }, headers);
   const openLatestLink = async () => {
@@ -53,13 +61,23 @@ async function appWithOwner() {
     const token = (await openLatestLink()).searchParams.get('token');
     return { token, response: await post('/reset-password', { token, newPassword }) };
   };
-  const sessionOf = async (signedIn: Response) => {
-    const cookie = signedIn.headers
+  const cookieOf = (signedIn: Response) =>
+    signedIn.headers
       .getSetCookie()
       .map((value) => value.split(';')[0])
       .join('; ');
+  const presignStatus = async (signedIn: Response) => {
+    const response = await app.request(`${API_URL}/api/v1/upload/presign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: cookieOf(signedIn) },
+      body: '{}',
+    });
+    return response.status;
+  };
+  const forgetSessionList = () => valkey.del(`active-sessions-${owner.id}`);
+  const sessionOf = async (signedIn: Response) => {
     const session = await app.request(`${API_URL}/auth/get-session?disableCookieCache=true`, {
-      headers: { cookie },
+      headers: { cookie: cookieOf(signedIn) },
     });
     return session.json();
   };
@@ -72,6 +90,8 @@ async function appWithOwner() {
     openLatestLink,
     choosePassword,
     sessionOf,
+    presignStatus,
+    forgetSessionList,
     ownerAccounts,
     sentLinks,
   };
@@ -153,6 +173,31 @@ describe('password sign-in', () => {
     expect((await signIn(PASSWORD)).status).toBe(401);
   });
 
+  it('refuses a session missing from the list that a password change clears', async () => {
+    const { choosePassword, signIn, presignStatus, forgetSessionList } = await appWithOwner();
+    await choosePassword(PASSWORD);
+    const signedIn = await signIn(PASSWORD);
+    expect(await presignStatus(signedIn)).not.toBe(401);
+
+    await forgetSessionList();
+    await choosePassword(NEW_PASSWORD);
+
+    expect(await presignStatus(signedIn)).toBe(401);
+    expect(await presignStatus(await signIn(NEW_PASSWORD))).not.toBe(401);
+  });
+
+  it.each([
+    ['no page', undefined],
+    ['another page', `${ADMIN_URL}/elsewhere`],
+  ])('emails no link that would open %s', async (_, redirectTo) => {
+    const { post, sentLinks } = await appWithOwner();
+
+    const refused = await post('/request-password-reset', { email: OWNER.email, redirectTo });
+
+    expect(refused.status).toBe(400);
+    expect(sentLinks).toHaveLength(0);
+  });
+
   it.each([
     FORMER_ADMIN.email,
     'stranger@example.com',
@@ -198,14 +243,35 @@ describe('sign-in limits', () => {
     expect(answers.filter(({ status }) => status === 429)).toHaveLength(1);
   });
 
-  it('refuses the sixth link for the same email, however it is spelled', async () => {
+  it('refuses the sixth link from one address, and still sends the owner theirs', async () => {
     const { requestReset, sentLinks } = await appWithOwner();
+    const stranger = { 'X-Forwarded-For': '203.0.113.7' };
 
-    for (let request = 0; request < 5; request++) await requestReset();
-    const refused = await requestReset(OWNER.email.toUpperCase());
+    for (let request = 0; request < 5; request++) await requestReset(OWNER.email, stranger);
+    expect((await requestReset(OWNER.email, stranger)).status).toBe(429);
 
-    expect(refused.status).toBe(429);
-    expect(sentLinks).toHaveLength(5);
+    expect((await requestReset()).status).toBe(200);
+    expect(sentLinks).toHaveLength(6);
+  });
+
+  it('refuses the thirty-first link for one email, however it is spelled', async () => {
+    const { requestReset, sentLinks } = await appWithOwner();
+    const requestFrom = (address: number, email: string) =>
+      requestReset(email, { 'X-Forwarded-For': `10.0.0.${address}` });
+
+    for (let address = 0; address < 30; address++) await requestFrom(address, OWNER.email);
+
+    expect((await requestFrom(30, OWNER.email.toUpperCase())).status).toBe(429);
+    expect(sentLinks).toHaveLength(30);
+  });
+
+  it.each([
+    ['another counter', 'ip:192.0.2.50'],
+    ['an oversized key', `${'a'.repeat(300)}@example.com`],
+  ])('refuses an email that would write to %s', async (_, email) => {
+    const { signIn } = await appWithOwner();
+
+    expect((await signIn(PASSWORD, email)).status).toBe(400);
   });
 
   it('refuses a sign-in it cannot count', async () => {

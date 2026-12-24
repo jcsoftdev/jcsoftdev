@@ -17,6 +17,7 @@
  */
 
 import type { Context, MiddlewareHandler, Next } from 'hono';
+import type { PasswordChanges } from '../lib/password-changes.js';
 
 // ---------------------------------------------------------------------------
 // Context variable types
@@ -29,6 +30,7 @@ import type { Context, MiddlewareHandler, Next } from 'hono';
 export interface SessionData {
   token: string;
   userId: string;
+  createdAt: Date | string;
   [key: string]: unknown;
 }
 
@@ -115,14 +117,17 @@ export function getSessionUserId(c: Context): string | undefined {
  * - On no cookie / invalid token: sets both to null.
  * - NEVER blocks the request — use requireAuth() for that.
  */
-export function authMiddleware(auth: AuthInstanceForMiddleware): MiddlewareHandler {
+export function authMiddleware(
+  auth: AuthInstanceForMiddleware,
+  passwordChanges: Pick<PasswordChanges, 'happenedSince'>
+): MiddlewareHandler {
   return async (c: Context, next: Next): Promise<void> => {
     try {
       const result = await auth.api.getSession({
         headers: c.req.raw.headers,
       });
 
-      if (result) {
+      if (result && !(await passwordChanges.happenedSince(result.session))) {
         setAuthVar(c, SESSION_KEY, result.session);
         setAuthVar(c, USER_KEY, result.user);
       } else {

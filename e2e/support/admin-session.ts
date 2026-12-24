@@ -31,7 +31,7 @@ function valkey(...parts: string[]): Promise<string> {
 async function forgetEarlierAttempts(): Promise<void> {
   const counters = ['sign-in', 'password-reset'].flatMap((name) => [
     `${name}:ip:unknown`,
-    `${name}:${ADMIN_EMAIL}`,
+    `${name}:email:${ADMIN_EMAIL}`,
   ]);
   await valkey('DEL', ...counters);
 }

@@ -239,15 +239,22 @@ Rate limiting uses a **fixed-window** algorithm backed by Valkey.
 | Endpoint | Key | Limit | Window |
 |---|---|---|---|
 | `POST /auth/sign-in/email` | `sign-in:ip:{ip}` | 10 requests | 15 minutes |
-| `POST /auth/sign-in/email` | `sign-in:{email}` | 100 requests | 1 hour |
-| `POST /auth/request-password-reset` | `password-reset:ip:{ip}` | 20 requests | 1 hour |
-| `POST /auth/request-password-reset` | `password-reset:{email}` | 5 requests | 1 hour |
+| `POST /auth/sign-in/email` | `sign-in:email:{email}` | 100 requests | 1 hour |
+| `POST /auth/request-password-reset` | `password-reset:ip:{ip}` | 5 requests | 1 hour |
+| `POST /auth/request-password-reset` | `password-reset:email:{email}` | 30 requests | 1 hour |
 
-The limit per email is high for sign-in on purpose: a low one would let a stranger lock the owner out. The IP is the last entry of `X-Forwarded-For`, the one Traefik adds; every other IP header can be forged by the client while the DNS records stay "DNS only".
+The limits per email are high on purpose: low ones would let a stranger lock the owner out from a single address. The IP is the last entry of `X-Forwarded-For`, the one Traefik adds; every other IP header can be forged by the client while the DNS records stay "DNS only".
 
 Configuration is in `apps/api/src/lib/auth-rate-limit.ts`.
 
-To adjust limits: update the `maxRequests` and `windowSeconds` values and redeploy. No Valkey schema changes required — the key format is `rl:{key}` with TTL = windowSeconds.
+To adjust limits: update the `maxRequests` and `windowSeconds` values and redeploy.
+
+If someone uses up a limit from many addresses and the owner is locked out, clear the counters in the Valkey container:
+
+```sh
+valkey-cli --scan --pattern 'sign-in:*' | xargs -r valkey-cli del
+valkey-cli --scan --pattern 'password-reset:*' | xargs -r valkey-cli del
+```
 
 ---
 

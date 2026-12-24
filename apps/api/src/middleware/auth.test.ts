@@ -24,17 +24,21 @@ function makeFakeAuth(sessionResult: unknown) {
   };
 }
 
+const NO_PASSWORD_CHANGES = { happenedSince: async () => false };
+
 function buildApp(fakeAuth: ReturnType<typeof makeFakeAuth>) {
-  return new Hono().use('*', authMiddleware(fakeAuth)).get('/me', (c: Context) => {
-    const session = c.get('auth_session');
-    const user = c.get('auth_user');
-    return c.json({ session, user });
-  });
+  return new Hono()
+    .use('*', authMiddleware(fakeAuth, NO_PASSWORD_CHANGES))
+    .get('/me', (c: Context) => {
+      const session = c.get('auth_session');
+      const user = c.get('auth_user');
+      return c.json({ session, user });
+    });
 }
 
 function buildProtectedApp(fakeAuth: ReturnType<typeof makeFakeAuth>) {
   return new Hono()
-    .use('*', authMiddleware(fakeAuth))
+    .use('*', authMiddleware(fakeAuth, NO_PASSWORD_CHANGES))
     .get('/protected', requireAuth(), (c: Context) => {
       return c.json({ ok: true });
     });

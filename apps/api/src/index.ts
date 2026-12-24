@@ -5,6 +5,7 @@ import { env } from './env.js';
 import { createAuthInstance } from './lib/auth-config.js';
 import { createCloudflareEmailSender, sendPasswordReset } from './lib/email.js';
 import { createMinioPresigner } from './lib/minio.js';
+import { trackPasswordChanges } from './lib/password-changes.js';
 import { createValkeyClient } from './lib/valkey.js';
 import { authMiddleware } from './middleware/auth.js';
 
@@ -47,7 +48,7 @@ const auth = createAuthInstance({
 const app = createApp({
   corsOrigins: env.CORS_ORIGINS,
   authHandler: auth.handler.bind(auth),
-  authMiddlewareHandler: authMiddleware(auth),
+  authMiddlewareHandler: authMiddleware(auth, trackPasswordChanges(valkey)),
   adminEmails: env.ADMIN_EMAILS,
   db,
   valkey,
